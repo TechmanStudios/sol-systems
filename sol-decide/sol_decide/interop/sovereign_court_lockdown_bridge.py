@@ -303,7 +303,7 @@ class SovereignCourtLockdownOrchestrator:
         self,
         seed: int = 20260429,
         *,
-        model_id: str = "gemini-4-argon",
+        model_id: str = "gemini-4-carbon",
         prefer_live_api: bool = False,
         gemini_client: Any = None,
     ) -> None:

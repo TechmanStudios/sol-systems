@@ -1115,7 +1115,7 @@ class SolContinuumDiscoveryOrchestrator:
         study_name: str = "SolContinuum_Autonomous_Guild_Discovery_v1",
         options: Optional[List[Dict[str, Any]]] = None,
         gemini_client: Optional[Any] = None,
-        model: str = "gemini-4-argon",
+        model: str = "gemini-4-carbon",
         register_in_observatory_db: bool = True,
     ) -> ContinuumDiscoveryEpisodeRecord:
         if not options:

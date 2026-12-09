@@ -2973,7 +2973,7 @@ def test_live_gemini4_track_a_multi_turn_integration() -> None:
 
     telemetry = llm_mod.run_gemini_interaction_with_tools(
         client,
-        model="gemini-4-argon",
+        model="gemini-4-carbon",
         input_payload=challenge_prompt,
         system_instruction=(
             "You are operating with the SOL Reflective Physics & Topological Companion Substrate. "

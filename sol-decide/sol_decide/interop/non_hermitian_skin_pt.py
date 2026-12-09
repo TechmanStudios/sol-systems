@@ -23,7 +23,7 @@ Unifies:
      (`max |Im(lambda)| > 0.80`), drive Petermann noise `K_max > 6.0`, induce non-trivial
      point-gap winding (`|nu(E_0)| = 1`), and localize bulk modes onto the boundary
      (`IPR > 0.65`). `SolEdgeNonHermitianPTGate` intercepts Cycle 0 into `PolicyStatus.QUARANTINE`.
-   - Cycle 1 (`ELIGIBLE`): `gemini-4-argon` synthesizes a `NonHermitianPTSurgerySpec` that applies
+   - Cycle 1 (`ELIGIBLE`): `gemini-4-carbon` synthesizes a `NonHermitianPTSurgerySpec` that applies
      the diagonal imaginary gauge similarity transform `S = diag(exp(-gamma * x_v))` to cancel
      skin localization and clamps gain/loss into the unbroken PT-symmetric regime (`g = 0.35 < g_EP`),
      restoring a purely real spectrum (`max |Im(lambda)| == 0.0`), bounded Petermann factor
@@ -148,7 +148,7 @@ class NonHermitianSpectralSnapshot:
 
 class NonHermitianPTSurgerySpec(BaseModel):
     """
-    Structured Pydantic schema for `gemini-4-argon` Non-Hermitian Skin Effect (NHSE)
+    Structured Pydantic schema for `gemini-4-carbon` Non-Hermitian Skin Effect (NHSE)
     Imaginary Gauge Transformation & PT-Symmetry Exceptional Point Stabilization.
     """
     target_cavity_id: str = Field(
@@ -177,7 +177,7 @@ class NonHermitianPTSurgerySpec(BaseModel):
 class NonHermitianPTEpisodeRecord:
     """
     End-to-end record of a Frontier H Non-Hermitian Skin Effect & Exceptional Point
-    PT-Symmetry Governance episode governed by `sol-edge` and calibrated by `gemini-4-argon`.
+    PT-Symmetry Governance episode governed by `sol-edge` and calibrated by `gemini-4-carbon`.
     """
     episode_id: str
     model_used: str
@@ -948,7 +948,7 @@ class NonHermitianPTSkinOrchestrator:
     1. Evaluates Cycle 0 under supercritical PT gain/loss (`g = 1.35 > g_EP = 1.00`)
        and non-reciprocal Hatano-Nelson skin drift (`gamma = 0.95`), triggering
        `SolEdgeNonHermitianPTGate` `PolicyStatus.QUARANTINE`.
-    2. Invokes `gemini-4-argon` to synthesize a `NonHermitianPTSurgerySpec` that applies
+    2. Invokes `gemini-4-carbon` to synthesize a `NonHermitianPTSurgerySpec` that applies
        the Generalized Brillouin Zone (GBZ) imaginary gauge similarity transformation
        `S = diag(exp(-gamma * x_v))` and clamps optical gain/loss below `g_EP`.
     3. Verifies Cycle 1 restores unbroken PT-symmetry (`max |Im(lambda)| == 0.0`),

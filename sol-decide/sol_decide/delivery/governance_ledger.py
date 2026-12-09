@@ -10,7 +10,7 @@ Persists:
 2. `sol_edge_runtime_events`: 4-event hash-chained `RuntimeEvent` streams
    (`RUN_OPENED` -> `PROPOSAL_RECORDED` -> `EVIDENCE_RECORDED` -> `POLICY_DECISION_RECORDED`).
 3. `gemini_thought_signatures`: Cryptographic `thought.signature` SHA-256 digests,
-   thought summaries, and token telemetry for `gemini-4-argon` and `gemini-3.8-flash`.
+   thought summaries, and token telemetry for `gemini-4-carbon` and `gemini-3.8-flash`.
 4. `cohomological_repair_records`: Immutable provenance of `QUARANTINE -> ELIGIBLE`
    repairs (`quarantine_coboundary_repair`, `dialectical_h1_hodge_negotiation`,
    `sysml_shock_mutation`, `robotic_gauge_holonomy_diffusion`).
@@ -308,7 +308,7 @@ class GovernanceCourtLedger:
         in_tok = int(getattr(telemetry, "total_input_tokens", 0) or 0)
         th_tok = int(getattr(telemetry, "total_thought_tokens", 0) or 0)
         out_tok = int(getattr(telemetry, "total_output_tokens", 0) or 0)
-        model_used = str(getattr(telemetry, "model_used", "gemini-4-argon"))
+        model_used = str(getattr(telemetry, "model_used", "gemini-4-carbon"))
         int_id = str(getattr(telemetry, "interaction_id", "int_local"))
         t_level = str(getattr(telemetry, "thinking_level", "adaptive"))
 
@@ -2284,7 +2284,7 @@ class GovernanceCourtLedger:
                 experiment_id=record.get("experiment_id", "exp_swarm"),
                 study_name=record.get("study_name", "Swarm_Cohomology_Study"),
                 interaction_id=record.get("interaction_id", f"swarm-{record.get('experiment_id', 'exp')}"),
-                model_used=record.get("model_used", gem_d.get("model_id", "gemini-4-argon")),
+                model_used=record.get("model_used", gem_d.get("model_id", "gemini-4-carbon")),
                 selected_option_id=record.get("selected_option_id", "opt_bimanual_25kg_closed_chain_transport"),
                 selected_option_name=record.get(
                     "selected_option_name",
@@ -2330,7 +2330,7 @@ class GovernanceCourtLedger:
         run_mode = "swarm_cohomology_observatory"
         if not self._verify_continuum_frontier_metadata(run_mode, json.dumps(pkt, sort_keys=True)):
             raise ValueError("Frontier P swarm cohomology metadata verification failed (fail-closed).")
-        model_used = str(getattr(record, "model_used", "gemini-4-argon"))
+        model_used = str(getattr(record, "model_used", "gemini-4-carbon"))
         interaction_id = int_id
         telemetry = getattr(record, "reasoning_telemetry", None)
         t_level = str(getattr(telemetry, "thinking_level", "high") or "high")
@@ -2580,7 +2580,7 @@ class GovernanceCourtLedger:
                 experiment_id=record.get("experiment_id", "exp_umok"),
                 study_name=record.get("study_name", "UMOK_Edge_Kernel_Study"),
                 interaction_id=record.get("interaction_id", f"umok-{record.get('experiment_id', 'exp')}"),
-                model_used=record.get("model_used", gem_d.get("model_id", "gemini-4-argon")),
+                model_used=record.get("model_used", gem_d.get("model_id", "gemini-4-carbon")),
                 selected_option_id=record.get("selected_option_id", "opt_umok_sub_us_c_buffer_can_fd_bridge"),
                 selected_option_name=record.get(
                     "selected_option_name",
@@ -2622,7 +2622,7 @@ class GovernanceCourtLedger:
         run_mode = "umok_edge_kernel_observatory"
         if not self._verify_continuum_frontier_metadata(run_mode, json.dumps(pkt, sort_keys=True)):
             raise ValueError("Frontier Q UMOK edge kernel metadata verification failed (fail-closed).")
-        model_used = str(getattr(record, "model_used", "gemini-4-argon"))
+        model_used = str(getattr(record, "model_used", "gemini-4-carbon"))
         interaction_id = int_id
         telemetry = getattr(record, "reasoning_telemetry", None)
         t_level = str(getattr(telemetry, "thinking_level", "high") or "high")
@@ -2898,7 +2898,7 @@ class GovernanceCourtLedger:
         if not self._verify_continuum_frontier_metadata(run_mode, json.dumps(pkt, sort_keys=True)):
             raise ValueError(metadata_error_msg)
         telemetry = getattr(record, "reasoning_telemetry", None)
-        model_used = str(getattr(telemetry, "model_used", "gemini-4-argon") or "gemini-4-argon")
+        model_used = str(getattr(telemetry, "model_used", "gemini-4-carbon") or "gemini-4-carbon")
         interaction_id = int_id
         t_level = str(getattr(telemetry, "thinking_level", "high") or "high")
         selected_opt_id = str(getattr(record, "selected_option_id", default_option_id))
@@ -5012,7 +5012,7 @@ class GovernanceCourtLedger:
         )
         prior_q_digest = c0_replayed_digest
         final_state_digest = c1_replayed_digest
-        model_used = str(evaluation_payload.get("model_used") or "gemini-4-argon")
+        model_used = str(evaluation_payload.get("model_used") or "gemini-4-carbon")
         thinking_level = str(evaluation_payload.get("thinking_level") or "high")
         guild_records = evaluation_payload.get("guild_agent_records")
         c1_audit_dict = evaluation_payload.get("cycle1_audit") if isinstance(evaluation_payload.get("cycle1_audit"), dict) else {}

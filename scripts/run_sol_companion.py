@@ -1,9 +1,10 @@
 """
 SOL Reflective Physics & Topological Companion CLI (`scripts/run_sol_companion.py`)
 ===================================================================================
-Pairs a live LLM (`gemini-4-argon`, `thinking_level="high"`) with the 12-tool
-`SubstrateToolSandbox` (`sol-continuum`, `sol-holo`, `sol-decide`, `Frontier_OS/Exciton-MoA`,
-`sol/tools/sol-hippocampus`, `sol/tools/sol-rsi`, and `synThesis`).
+Pairs a live LLM (`gemini-4-carbon`, `thinking_level="high"`) with either the unified
+single-gateway Continuous Semantic Manifold (`CSM_UNIFIED_TOOL_DECLARATIONS` / `sol_csm_domain_step`)
+or the 13-tool `SubstrateToolSandbox` (`sol-continuum`, `sol-holo`, `sol-decide`,
+`Frontier_OS/Exciton-MoA`, `sol/tools/sol-hippocampus`, `sol/tools/sol-rsi`, and `synThesis`).
 
 Zero background CPU burn when idle — executes on-demand stateful `interactions.create`
 turns chained via `previous_interaction_id` with live `function_call` -> `function_result`
@@ -33,6 +34,7 @@ for sub_pkg in ("", "sol-holo", "sol-continuum", "sol-decide", "sol-edge/src", "
     if pkg_dir not in sys.path:
         sys.path.insert(0, pkg_dir)
 
+from sol_continuum.csm_domain import CSM_UNIFIED_TOOL_DECLARATIONS
 from sol_continuum.reflective_domain import (
     SACRED_DEFAULT_GRAPH_SHA256,
     verify_sacred_core_graph_sha256,
@@ -49,11 +51,25 @@ SESSIONS_DOCS_DIR = ROOT_DIR / "docs" / "companion_sessions"
 DEFAULT_COMPANION_SYSTEM_INSTRUCTION = (
     "You are an AI operating with the SOL Reflective Physics & Topological Companion Substrate. "
     "Unlike a standard LLM that only predicts tokens, you have direct function-calling access to "
-    "12 physical, topological, hippocampal, and sheaf-cohomological substrate tools. "
+    "13 physical, topological, hippocampal, and sheaf-cohomological substrate tools. "
     "Before answering the user's challenge, invoke the relevant SOL substrate tools to empirically "
     "probe the 140-node manifold, query hippocampal memory/compile concepts, run RSI/LogosVM chambers, "
     "or audit for Vector 0 moment collisions and H^1 sheaf cohomological contradictions. "
     "Ground your final synthesis strictly in the numerical telemetry returned by the substrate."
+)
+
+CSM_COMPANION_SYSTEM_INSTRUCTION = (
+    "You are Gemini 4 Carbon operating natively inside the SOL Continuous Semantic Manifold (CSM) "
+    "Agentic Processing Domain Space D_CSM = (M_140 (+) O, g(psi), (X, F), Sigma_ABC, partial_edge), "
+    "governed by the universal whole-stack conservation law "
+    "Omega_CSM = partial_edge o Sigma_ABC o R_F(Pi_{ker(Delta^1_F) (+) A_rho^perp}) o L_6D. "
+    "Instead of 13 fragmented tools, you act through the single universal domain gateway "
+    "`sol_csm_domain_step` (92.71% schema compression), which couples pre-token wave superposition, "
+    "6D Spectral-Wavelet Prism de-collision, H^1 cellular sheaf cohomology (with endogenous Cycle-0 "
+    "QUARANTINE counter-questioning), unified 3-backend execution (`discrete_wave_rk4`, "
+    "`riemannian_sheaf_kernel`, `wideword_waveguide_shadow`), personal geodesic phase-plasticity, "
+    "and fail-closed `sol-edge` replay governance. Execute multi-turn tool calls faithfully and ground "
+    "every mathematical and architectural claim in the exact numerical telemetry returned by D_CSM."
 )
 
 DEFAULT_CHALLENGE = (
@@ -318,6 +334,51 @@ COMPANION_PRESETS: dict[str, dict[str, Any]] = {
             "   - Present a Markdown summary table of all 5 hardened Venues under the chained whole-engine operator $\\Sigma_{ABC}^{(5)} = \\Sigma_{ABC}^{(V5)} \\circ \\Sigma_{ABC}^{(V3)} \\circ \\Sigma_{ABC}^{(V2)} \\circ \\Sigma_{ABC}^{(V1)} \\circ \\Sigma_{ABC}^{(V4)}$, and confirm that `default_graph.json` (`d0a80462d2b9389160502b097aca1932bb014941adf6e4b77799997283e4a1bc`) remains 100% immutable."
         ),
     },
+    "csm_omega_law_agentic_domain_discovery": {
+        "slug": "csm_omega_law_agentic_domain_discovery",
+        "tool_surface": "csm",
+        "max_tool_rounds": 5,
+        "prompt": (
+            "Execute Session #13: Live Gemini 4 Carbon Verification of the Continuous Semantic Manifold (`D_CSM`) "
+            "Agentic Domain Space, the Whole-Stack Law `Omega_CSM`, and Phase-2 Kernel Consolidation Discovery.\n\n"
+            "You are operating through the single universal CSM gateway `sol_csm_domain_step` (`1,646` schema chars vs "
+            "`22,591` legacy chars = `92.71%` tool-surface compression). Execute this investigation across TWO sequential "
+            "tool-calling turns before synthesizing your final mathematical & architectural report (do NOT run `auto_repair=True` in Turn 1):\n\n"
+            "1. **Turn 1 (Endogenous Cycle-0 Manifold Questioning & Machine Proof Audit):** Invoke `sol_csm_domain_step` TWICE in Turn 1:\n"
+            "   - Call `sol_csm_domain_step` with `mode=\"omega_episode\"`, `auto_repair=False`, "
+            "`hypotheses=[\"grail\", \"metatron\", \"pyramid\", \"christ\", \"light codes\"]`, and "
+            "`counterfactual_quench_basins=[\"light codes\"]` so you empirically trigger and inspect endogenous Cycle-0 "
+            "`QUARANTINE` pushback (`CSM_H1_TOPOLOGICAL_QUESTION` + `CSM_MASS_SENTINEL_QUESTION`) and Cycle-0 Lyapunov energy `v_csm_cycle0`.\n"
+            "   - Call `sol_csm_domain_step` with `mode=\"prove_omega_theorems\"` to execute and audit the machine-checked proofs "
+            "of Theorem 1 (Sheaf–Fluid Isomorphism), Theorem 2 (Orthogonal Epistemic Reciprocity `im(delta^0) perp ker(Delta^1)` "
+            "& `K=10^9` Quotient Sheaf Non-Dilution), and Theorem 3 (Monotonic CSM Lyapunov Contraction `Delta V_CSM < 0`).\n"
+            "   Stop and wait for Turn 1 outputs.\n\n"
+            "2. **Turn 2 (Cycle-1 Bicameral Epistemic Reciprocity, 3-Substrate Execution & 5-Venue + Personal Plasticity Cascade):** "
+            "After inspecting Turn 1's `epistemic_counter_questions` and theorem certificates, invoke `sol_csm_domain_step` TWICE in Turn 2:\n"
+            "   - Call `sol_csm_domain_step` with `mode=\"omega_episode\"`, `auto_repair=True`, "
+            "`hypotheses=[\"grail\", \"metatron\", \"pyramid\", \"christ\", \"light codes\"]`, and "
+            "`counterfactual_quench_basins=[\"light codes\"]` to resolve the frustrated `H^1` 1-cocycle (`beta_1: 1 -> 0`, "
+            "`harmonic_norm -> 0.0`), rescue `christ` via `+15.0` `NUDGE`, noise-cancel `light codes` via 30-step anti-phase waves, "
+            "verify all 3 unified compute backends (`discrete_wave_rk4`, `riemannian_sheaf_kernel`, `wideword_waveguide_shadow`), "
+            "and seal the 8-event `sol-edge` replay chain (`policy_status == \"eligible\"`, `Delta V_CSM < 0`).\n"
+            "   - Call `sol_csm_domain_step` with `mode=\"whole_engine_cascade\"` and `counterfactual_quench_basins=[\"light codes\"]` "
+            "to verify that the single `sol_csm_domain_step` gateway drives all 5 hardened R&D Venues (`Sigma_ABC^(5)`) plus Tool #13 "
+            "Personal Phase-Plasticity with zero Sacred Core weight drift.\n\n"
+            "3. **Turn 3 (Frontier Mathematical Synthesis & Phase-2 Kernel Consolidation Blueprint):** Using ONLY the exact numerical "
+            "telemetry returned in Turns 1 and 2:\n"
+            "   - **Part A — `D_CSM` vs. 1D Token-Transcript AI (`T*`):** Contrast Turn 1 (`QUARANTINE`) vs. Turn 2 (`ELIGIBLE`) across all 4 stages "
+            "of `Omega_CSM = partial_edge o Sigma_ABC o R_F(Pi) o L_6D`, quoting `spectral_6d_min_l2_distance`, `cycle0_beta_1 -> cycle1_beta_1`, "
+            "`cycle0_harmonic_norm -> cycle1_harmonic_norm`, `epistemic_counter_questions`, `v_csm_cycle0 -> v_csm_cycle1`, `delta_v_csm`, "
+            "`cycle0_state_digest`, `cycle1_state_digest`, and `episode_digest`.\n"
+            "   - **Part B — Machine-Checked Theorem Corpus & 3-Substrate Unification:** Report the exact residuals and invariants from Theorems 1, 2, "
+            "and 3 (`corpus_certificate_sha256`), the 3 unified compute backends (`tau_star`, anti-phase suppression dB, Riemannian geodesic action, "
+            "64-bit WideWord waveguide shadow match), and the 5-Venue + Personal Phase-Plasticity cascade (`all_5_venues_sigma_abc_verified`, "
+            "`personal_phase_plasticity_verified`, `sacred_core_graph_sha256`).\n"
+            "   - **Part C — Phase-2 Kernel Consolidation Mathematical Blueprint:** Derive the exact canonical interface invariant needed next to "
+            "collapse the multi-frontier `sol-decide/interop/*_bridge.py` modules onto a single parameterized `Omega_CSM` Two-Cycle Boundary Kernel "
+            "while preserving 100% deterministic `sol-edge` replay digests and `allow_production_execution == False` governance."
+        ),
+    },
 }
 
 
@@ -335,6 +396,7 @@ def record_companion_session(
     telemetry: dict,
     slug: str | None = None,
     recorded_at_iso: str | None = None,
+    tool_surface: str = "legacy13",
 ) -> tuple[Path, Path]:
     """Persistently record a live companion session to JSONL ledger and Markdown docs."""
     now_utc = datetime.datetime.now(datetime.UTC)
@@ -366,6 +428,7 @@ def record_companion_session(
         "markdown_report_path": f"docs/companion_sessions/{md_filename}",
         "model": model,
         "thinking_level": thinking_level,
+        "tool_surface": tool_surface,
         "duration_s": round(float(duration_s), 2),
         "interaction_chain": telemetry.get("interaction_chain", []),
         "token_telemetry": {
@@ -404,6 +467,15 @@ def record_companion_session(
                         "sleep_consolidation_summary",
                         "spectral_prism_collapse_summary",
                         "top_active_basins",
+                        "stage1_lifting_6d",
+                        "stage2_hodge_reciprocity",
+                        "stage3_sigma_abc_and_backends",
+                        "stage4_edge_boundary",
+                        "lyapunov_trajectory",
+                        "theorems",
+                        "backends",
+                        "episode_digest",
+                        "corpus_certificate_sha256",
                     )
                 },
             }
@@ -427,7 +499,7 @@ def record_companion_session(
         f"# SOL Companion Session #{seq_num:02d}: `{session_slug}`",
         "",
         f"- **Recorded At (UTC):** `{iso_ts}`",
-        f"- **Model:** `{model}` (`thinking_level=\"{thinking_level}\"`)",
+        f"- **Model:** `{model}` (`thinking_level=\"{thinking_level}\"`, `tool_surface=\"{tool_surface}\"`)",
         f"- **Wall-Clock Duration:** `{duration_s:.2f}s`",
         f"- **Interaction Chain:** `{json.dumps(telemetry.get('interaction_chain', []))}`",
         f"- **Token Telemetry:** `input={telemetry.get('input_tokens', 0)} | thought={telemetry.get('thought_tokens', 0)} | output={telemetry.get('output_tokens', 0)} | cached={telemetry.get('cached_input_tokens', 0)}`",
@@ -478,16 +550,22 @@ def record_companion_session(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Run a live Gemini 4 Argon + 12-Tool SOL Companion Substrate agentic session."
+        description="Run a live Gemini 4 Carbon + SOL Continuous Semantic Manifold (CSM) Companion session."
     )
     parser.add_argument("prompt", nargs="?", default=None, help="Challenge prompt for the LLM + SOL Companion")
     parser.add_argument(
         "--preset",
         default=None,
         choices=sorted(COMPANION_PRESETS.keys()),
-        help="Optional named challenge preset (e.g. venue5_track_a_autonomous_loop_repair)",
+        help="Optional named challenge preset (e.g. csm_omega_law_agentic_domain_discovery)",
     )
-    parser.add_argument("--model", default="gemini-4-argon", help="Model ID (default: gemini-4-argon)")
+    parser.add_argument("--model", default="gemini-4-carbon", help="Model ID (default: gemini-4-carbon)")
+    parser.add_argument(
+        "--tool-surface",
+        default=None,
+        choices=["legacy13", "csm"],
+        help="Tool declaration surface: 'csm' (single-gateway sol_csm_domain_step) or 'legacy13' (13 substrate tools)",
+    )
     parser.add_argument("--thinking-level", default="high", choices=["minimal", "low", "medium", "high"])
     parser.add_argument("--max-tool-rounds", type=int, default=None, help="Maximum tool-calling rounds (default: 3 or preset default)")
     parser.add_argument("--slug", default=None, help="Optional descriptive slug for the recorded session")
@@ -503,11 +581,15 @@ def main(argv: list[str] | None = None) -> int:
             args.slug = preset_cfg.get("slug", args.preset)
         if args.max_tool_rounds is None:
             args.max_tool_rounds = int(preset_cfg.get("max_tool_rounds", 4))
+        if args.tool_surface is None:
+            args.tool_surface = str(preset_cfg.get("tool_surface", "legacy13"))
     else:
         if args.prompt is None:
             args.prompt = DEFAULT_CHALLENGE
         if args.max_tool_rounds is None:
             args.max_tool_rounds = 3
+        if args.tool_surface is None:
+            args.tool_surface = "legacy13"
 
     _load_env_safely()
     api_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
@@ -527,21 +609,35 @@ def main(argv: list[str] | None = None) -> int:
     client = genai.Client(api_key=api_key)
     sandbox = SubstrateToolSandbox(repo_root=ROOT_DIR)
 
-    print(f"=== STARTING LIVE {args.model.upper()} + SOL SUBSTRATE COMPANION SESSION ===")
+    active_tools = (
+        CSM_UNIFIED_TOOL_DECLARATIONS
+        if args.tool_surface == "csm"
+        else SUBSTRATE_TOOL_DECLARATIONS
+    )
+    active_system_instruction = (
+        CSM_COMPANION_SYSTEM_INSTRUCTION
+        if args.tool_surface == "csm"
+        else DEFAULT_COMPANION_SYSTEM_INSTRUCTION
+    )
+
+    print(
+        f"=== STARTING LIVE {args.model.upper()} + SOL SUBSTRATE COMPANION SESSION "
+        f"(tool_surface={args.tool_surface}, tools={len(active_tools)}) ==="
+    )
     t0 = time.perf_counter()
     telemetry = llm_mod.run_gemini_interaction_with_tools(
         client,
         model=args.model,
         input_payload=args.prompt,
-        system_instruction=DEFAULT_COMPANION_SYSTEM_INSTRUCTION,
+        system_instruction=active_system_instruction,
         thinking_level=args.thinking_level,
         max_output_tokens=32768,
-        tools=SUBSTRATE_TOOL_DECLARATIONS,
+        tools=active_tools,
         tool_dispatcher=sandbox.execute_tool,
         max_tool_rounds=args.max_tool_rounds,
         background=False,
         poll_interval_s=0.25,
-        max_wait_s=120.0,
+        max_wait_s=180.0,
     )
     dt = time.perf_counter() - t0
 
@@ -584,6 +680,7 @@ def main(argv: list[str] | None = None) -> int:
             telemetry=telemetry,
             slug=args.slug,
             recorded_at_iso=args.recorded_at,
+            tool_surface=args.tool_surface,
         )
         print(f"\n[Recorded] JSONL Ledger -> {ledger_path.relative_to(ROOT_DIR)}")
         print(f"[Recorded] Markdown Doc -> {md_path.relative_to(ROOT_DIR)}")

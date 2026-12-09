@@ -74,3 +74,22 @@ flowchart LR
 | **Orthogonal Epistemic Reciprocity ($\operatorname{im}\delta^0_{\mathcal{F}} \perp \ker\Delta^1_{\mathcal{F}}$)** | Proof that circular conflicts sit at 90° to local tweaks—so only a substrate that questions the AI back can resolve them. |
 | **$\mathcal{V}_{\text{CSM}}$ Lyapunov Contraction (`99.9968%` drop)** | Proof that one manifold-to-AI repair cycle collapses constraint strain, signal starvation, and leftover noise nearly to zero. |
 | **`sol_csm_domain_step` (`92.71%` schema reduction)** | One clean master tool that lets an AI agent use the entire Continuous Semantic Manifold without wading through 13 separate tool definitions. |
+
+---
+
+## 5. What Happened in Live `gemini-4-carbon` Session #13 (Plain-English Summary)
+
+After merging the CSM unification into `main` and upgrading the stack's `gemini-4` wires to **`gemini-4-carbon`**, we ran **Live Companion Session #13** ([full technical transcript](./2026-12-09_session_13_csm_omega_law_agentic_domain_discovery.md)) using **only** the single `sol_csm_domain_step` master tool (`1,646` characters of tool schema instead of `22,591`):
+
+1. **Turn 1 — The Manifold Stopped the AI and Asked Two Sharp Questions (`QUARANTINE`):**
+   - `gemini-4-carbon` ran a live episode with `auto_repair=False` and checked all three mathematical proofs.
+   - Instead of smoothing over hidden conflicts, the Continuous Semantic Manifold locked Cycle 0 in `QUARANTINE` (`total tension = 427.11`) and handed back two exact counter-questions:
+     - *Topological conflict:* Three specialist agents (`Power`, `Structures`, `Guidance`) formed an impossible circular loop (`beta_1 = 2`, loop tension `5.196`).
+     - *Signal starvation:* The `'christ'` hypothesis basin was about to fade below the minimum wave survival floor (`13.67 < 14.0`).
+2. **Turn 2 — Two-Way Repair, Noise Cancellation & Full 5-Venue Sweep (`ELIGIBLE`):**
+   - Reading those exact counter-questions, `gemini-4-carbon` authorized Cycle-1 repair (`auto_repair=True`) and ran the full 5-Venue cascade through the same single doorway.
+   - Loop tension dropped from `5.196` to **`0.0`**, `'christ'` was rescued with a `+15.0` wave boost, the refuted `'light codes'` branch was actively noise-canceled by **`19.65 dB`** (`98.9%` drop), and total system tension ($\mathcal{V}_{\text{CSM}}$) plunged by **`99.989%`** (`427.11 -> 0.047`).
+   - All 3 compute engines and all 5 hardened R&D Venues passed with **zero drift** on the 140-node Sacred Core (`d0a80462...`) and strict human-only execution locks (`allow_production_execution = False`).
+3. **Turn 3 — `gemini-4-carbon` Discovered the Blueprint for Phase-2 Kernel Consolidation ($\mathcal{K}_\Omega$):**
+   - By comparing Turn 1 and Turn 2's black-box hashes, `gemini-4-carbon` noticed that the Cycle-0 flight-recorder hash (`sha256:75d4026c...`) is **100% identical** whether Cycle-1 repairs happen or not.
+   - Using that fact, it wrote out a **5-Rule Safety & Hash Contract ($\mathcal{I}_{\text{Kernel}}$)** showing how we can next collapse all the separate `sol-decide/interop/*_bridge.py` adapter files into **one shared Two-Cycle Boundary Kernel ($\mathcal{K}_\Omega$)**—cutting thousands more lines of duplicated adapter code while keeping every historical audit hash and safety lock bit-for-bit identical.

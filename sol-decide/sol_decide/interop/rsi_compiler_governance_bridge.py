@@ -213,12 +213,12 @@ class RSICompilerGovernanceAuditReport:
 
 class Gemini4RSICompilerReasoner:
     """
-    Executes live Gemini 4 Argon (`gemini-4-argon`, `thinking_level="high"`) structured
+    Executes live Gemini 4 Argon (`gemini-4-carbon`, `thinking_level="high"`) structured
     reasoning for Governed RSI & Waveguide Compiler Pass Admission when `GEMINI_API_KEY`
     or an injected `gemini_client` is present, or deterministic offline synthesis.
     """
 
-    DEFAULT_MODEL = "gemini-4-argon"
+    DEFAULT_MODEL = "gemini-4-carbon"
 
     def __init__(
         self,

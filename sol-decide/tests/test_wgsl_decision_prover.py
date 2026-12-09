@@ -587,7 +587,7 @@ class TestWGSLDecisionProverAndSolChangeProducer(unittest.TestCase):
             repeat_trial_count=3,
             register_in_observatory_db=False,
         )
-        self.assertEqual(captured_kwargs.get("model"), "gemini-4-argon")
+        self.assertEqual(captured_kwargs.get("model"), "gemini-4-carbon")
         self.assertEqual(
             captured_kwargs.get("generation_config"),
             {"thinking_level": "high", "thinking_summaries": "auto"},

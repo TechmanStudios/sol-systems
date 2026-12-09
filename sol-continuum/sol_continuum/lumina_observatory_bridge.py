@@ -1291,7 +1291,7 @@ def calibrate_wideword_pdm_lanes(
         study_name: str = "Lumina_Ranger_Corps_Observatory_Sovereignty_v1",
         options: list[dict[str, Any]] | None = None,
         gemini_client: Any | None = None,
-        model: str = "gemini-4-argon",
+        model: str = "gemini-4-carbon",
         register_in_observatory_db: bool = True,
         persist_library_staging: bool = False,
     ) -> LuminaObservatoryEpisodeRecord:

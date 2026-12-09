@@ -1011,7 +1011,7 @@ class WGSLDecisionProverOrchestrator:
         study_name: str = "NGCV_WGSL_Pareto_MSCK_Inflection_Study_v1",
         complex_obj: Optional[SheafDecisionComplex] = None,
         gemini_client: Optional[Any] = None,
-        model: str = "gemini-4-argon",
+        model: str = "gemini-4-carbon",
         num_permutations: int = 10000,
         repeat_trial_count: int = 5,
         register_in_observatory_db: bool = True,

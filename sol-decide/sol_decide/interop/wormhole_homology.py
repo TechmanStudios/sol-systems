@@ -19,7 +19,7 @@ Unifies:
      `d_k^{(Y)} o f_k = f_{k-1} o d_k^{(X)}`
    and inducing an isomorphism on Homology groups `f_*: H_k(X^{(d_1)}) -> H_k(Y^{(d_2)})`
    (`Delta beta_0 = Delta beta_1 = Delta beta_2 = 0`).
-4. Zero-Trust `sol-edge` Pre-Execution Wormhole Gate & `gemini-4-argon` Closed-Loop
+4. Zero-Trust `sol-edge` Pre-Execution Wormhole Gate & `gemini-4-carbon` Closed-Loop
    Homological Calibration (`QUARANTINE -> ELIGIBLE`).
 """
 
@@ -290,7 +290,7 @@ class CellularChainHomologyEngine:
 
 class WormholeHomologyCalibrationSpec(BaseModel):
     """
-    Structured Pydantic schema for `gemini-4-argon` closed-loop calibration when an
+    Structured Pydantic schema for `gemini-4-carbon` closed-loop calibration when an
     inter-dimensional wormhole bridge exhibits a non-zero chain-map commutation defect
     (`||d_1^{(Y)} f_1 - f_0 d_1^{(X)}||_F > 0`) or Exciton flux leakage across dimensions.
     """
@@ -1007,7 +1007,7 @@ class InterDimensionalWormholeBridge:
     """
 
     CALIBRATION_SYSTEM_INSTRUCTION = (
-        "You are the SOL Inter-Dimensional Wormhole Homology Arbiter (`gemini-4-argon`). "
+        "You are the SOL Inter-Dimensional Wormhole Homology Arbiter (`gemini-4-carbon`). "
         "An Exciton 1-cycle tunneling across dimensional barriers (3D Decision Complex -> "
         "4D Riemannian Exciton Manifold -> 2D Hippocampal Memory Sink -> Photonic U(N) Waveguide) "
         "was placed into `QUARANTINE` by `sol-edge` because an uncalibrated wormhole throat shear "
@@ -1485,7 +1485,7 @@ class InterDimensionalWormholeBridge:
         cycle0_stages: List[ChainMapStageReport],
     ) -> Tuple[WormholeHomologyCalibrationSpec, str, GeminiReasoningTelemetry]:
         """
-        Invokes `gemini-4-argon` to calibrate a sheared inter-dimensional wormhole
+        Invokes `gemini-4-carbon` to calibrate a sheared inter-dimensional wormhole
         chain map (`Cycle 0 QUARANTINE` -> `Cycle 1 ELIGIBLE`).
         """
         client = self._get_client()
@@ -1558,7 +1558,7 @@ class InterDimensionalWormholeBridge:
            (`inject_cycle0_throat_shear = 0.35`), which breaks `d_1^{(Y)} f_1 = f_0 d_1^{(X)}`
            and leaks Exciton 1-cycle divergence (`||d_1^{(Y)} J_Y||_2 > 0`). `SolEdgeWormholeGate`
            deterministically pinches the wormhole throat (`alpha = 0.0`) into `PolicyStatus.QUARANTINE`.
-        4. Cycle 1: Invokes `gemini-4-argon` to calibrate the wormhole chain map, restoring
+        4. Cycle 1: Invokes `gemini-4-carbon` to calibrate the wormhole chain map, restoring
            `||d_1^{(Y)} f_1 - f_0 d_1^{(X)}||_F == 0`, `||d_1^{(Y)} J_Y||_2 == 0`, and
            `Delta beta_k == 0` (`PolicyStatus.ELIGIBLE`, `alpha = 1.0`), then executes Dirac-Delta
            wormhole flux injection, 4D->2D Hippocampal consolidation, U(N) Photonic MZI cavity

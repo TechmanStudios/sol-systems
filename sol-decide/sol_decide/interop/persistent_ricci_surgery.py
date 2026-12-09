@@ -20,7 +20,7 @@ Unifies:
      and pinches throat conductance `w_e -> 0.04`, collapsing the essential `H_1` persistence
      barcode (`Bottleneck distance Delta_BN > 0.50`). `SolEdgeRicciSurgeryGate` intercepts
      Cycle 0 into `PolicyStatus.QUARANTINE`.
-   - Cycle 1: `gemini-4-argon` synthesizes a `RicciFlowSurgerySpec` that excises the hyperbolic
+   - Cycle 1: `gemini-4-carbon` synthesizes a `RicciFlowSurgerySpec` that excises the hyperbolic
      neck-pinch horn, splices a Ricci-flat harmonic cap (`w_e = 1.0`, `kappa_{throat} >= 0`),
      restores the canonical `H_1` persistence barcode (`Delta_BN == 0.0`), and clears
      `SolEdgeRicciSurgeryGate` to `PolicyStatus.ELIGIBLE`.
@@ -235,7 +235,7 @@ class OllivierRicciCurvatureSnapshot:
 
 class RicciFlowSurgerySpec(BaseModel):
     """
-    Structured Pydantic schema for `gemini-4-argon` Hamilton-Perelman Ricci Flow
+    Structured Pydantic schema for `gemini-4-carbon` Hamilton-Perelman Ricci Flow
     Surgery when an Ollivier-Ricci neck-pinch singularity threatens to sever an
     essential `H_1` wormhole persistence bar.
     """
@@ -264,7 +264,7 @@ class RicciFlowSurgerySpec(BaseModel):
 class PersistentRicciSurgeryEpisodeRecord:
     """
     End-to-end record of a Frontier G Persistent Homology & Ollivier-Ricci Flow
-    Surgery episode governed by `sol-edge` and calibrated by `gemini-4-argon`.
+    Surgery episode governed by `sol-edge` and calibrated by `gemini-4-carbon`.
     """
     episode_id: str
     model_used: str
@@ -1101,14 +1101,14 @@ class OllivierRicciSurgeryOrchestrator:
          conductance `w_{e_ps} -> 0.04`. This delays the birth of the essential `H_1`
          wormhole cycle beyond the filtration horizon (`Delta_BN > 0.50`, lifetime -> 0.0),
          triggering `PolicyStatus.QUARANTINE` in `SolEdgeRicciSurgeryGate`.
-      3. Cycle 1: Invokes `gemini-4-argon` (`RicciFlowSurgerySpec`) to perform
+      3. Cycle 1: Invokes `gemini-4-carbon` (`RicciFlowSurgerySpec`) to perform
          Hamilton-Perelman Ricci Surgery on `e_ps`, restoring `w_{e_ps} = 1.0`,
          `kappa_{e_ps} >= 0.0`, `Delta_BN == 0.0`, and essential `H_1` wormhole
          persistence lifetime `= 0.80` (`PolicyStatus.ELIGIBLE`).
     """
 
     SURGERY_SYSTEM_INSTRUCTION = (
-        "You are the SOL Ollivier-Ricci Flow & Persistent Homology Surgery Arbiter (`gemini-4-argon`). "
+        "You are the SOL Ollivier-Ricci Flow & Persistent Homology Surgery Arbiter (`gemini-4-carbon`). "
         "During Discrete Ricci Flow (`dS/dt = -2 R_ij + T_ij`), hyperbolic Exciton shear on the "
         "wormhole throat edge `e_ps` produced a neck-pinch curvature singularity (`kappa_{e_ps} < -0.45`, "
         "`w_{e_ps} -> 0.04`), collapsing the essential `H_1` wormhole persistence bar in the "
@@ -1256,7 +1256,7 @@ class OllivierRicciSurgeryOrchestrator:
         c0_pers: PersistentHomologyReport,
     ) -> Tuple[RicciFlowSurgerySpec, str, GeminiReasoningTelemetry]:
         """
-        Invokes `gemini-4-argon` to synthesize Hamilton-Perelman Ricci Flow Surgery
+        Invokes `gemini-4-carbon` to synthesize Hamilton-Perelman Ricci Flow Surgery
         parameters (`Cycle 0 QUARANTINE` -> `Cycle 1 ELIGIBLE`).
         """
         client = self._get_client()

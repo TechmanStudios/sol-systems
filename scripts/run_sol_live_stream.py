@@ -1780,7 +1780,7 @@ def create_handler(server_instance: ManifoldSimulationServer):
                     from sol_holo.v3_brain_manifest import V3BrainReflectiveOrchestrator
 
                     orchestrator = V3BrainReflectiveOrchestrator(
-                        model="gemini-4-argon",
+                        model="gemini-4-carbon",
                         thinking_level="high",
                         live=False,
                     )
@@ -3758,7 +3758,7 @@ def create_handler(server_instance: ManifoldSimulationServer):
             ):
                 from sol_holo.v3_brain_manifest import V3BrainReflectiveOrchestrator
 
-                model_name = body.get("model", "gemini-4-argon") or "gemini-4-argon"
+                model_name = body.get("model", "gemini-4-carbon") or "gemini-4-carbon"
                 study_name = body.get(
                     "study_name", "V3_Brain_Manifest_Reflective_Agentic_Domain"
                 )

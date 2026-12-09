@@ -701,7 +701,7 @@ def test_live_gemini_api_elicitation_and_sol_edge_governance():
 
 def test_live_gemini_4_argon_reasoning_and_sol_governance():
     """
-    Live end-to-end integration test specifically targeting Gemini 4 (`gemini-4-argon`).
+    Live end-to-end integration test specifically targeting Gemini 4 (`gemini-4-carbon`).
     Verifies how Gemini 4's schema-grounded reasoning and thought signatures interact
     with the 7 Giants MoA topological check, Cellular Sheaf Cohomology auditor,
     SOL-Edge pre-execution state machine, and SOL-Lens v0.2 proof packet compiler.
@@ -721,7 +721,7 @@ def test_live_gemini_4_argon_reasoning_and_sol_governance():
         pytest.skip("GEMINI_API_KEY not configured for live Gemini 4 API test")
 
     elicitor = LiveGeminiMoAElicitor(
-        model="gemini-4-argon",
+        model="gemini-4-carbon",
         require_human_approval_above_cost_m=1000.0,
         thinking_level="high",
     )
@@ -733,7 +733,7 @@ def test_live_gemini_4_argon_reasoning_and_sol_governance():
 
     # 1. Verify Gemini 4 reasoning telemetry & cryptographic thought signature capture
     rt = bundle.reasoning_telemetry
-    assert rt.model_used == "gemini-4-argon"
+    assert rt.model_used == "gemini-4-carbon"
     assert rt.thinking_level == "high"
     assert rt.interaction_id == bundle.interaction_id
     assert rt.thought_step_count >= 1
@@ -962,7 +962,7 @@ def test_closed_loop_cohomological_quarantine_repair_mock():
 
     mock_client = _MockClosedLoopClient()
     elicitor = LiveGeminiMoAElicitor(
-        model="gemini-4-argon",
+        model="gemini-4-carbon",
         client=mock_client,
         require_human_approval_above_cost_m=500.0,
     )
@@ -1032,7 +1032,7 @@ def test_closed_loop_cohomological_quarantine_repair_mock():
 
 def test_live_gemini_4_closed_loop_quarantine_repair():
     """
-    Live end-to-end test of Phase 7 Closed-Loop Autonomous Self-Correction with Gemini 4 (`gemini-4-argon`).
+    Live end-to-end test of Phase 7 Closed-Loop Autonomous Self-Correction with Gemini 4 (`gemini-4-carbon`).
     Verifies that when Gemini 4's Cycle 0 adversarial boundary option is quarantined by SOL-Edge,
     the violated sheaf coboundary invariants and quarantined state digest are chained via
     `previous_interaction_id` into a Cycle 1 Gemini 4 repair call that projects the option
@@ -1052,7 +1052,7 @@ def test_live_gemini_4_closed_loop_quarantine_repair():
         pytest.skip("GEMINI_API_KEY not configured for live Gemini 4 closed-loop repair test")
 
     elicitor = LiveGeminiMoAElicitor(
-        model="gemini-4-argon",
+        model="gemini-4-carbon",
         require_human_approval_above_cost_m=1000.0,
         thinking_level="high",
     )
@@ -1238,7 +1238,7 @@ def test_human_release_gate_signature_and_sol_lens_seal():
                 return _MockResp()
 
     elicitor = LiveGeminiMoAElicitor(
-        model="gemini-4-argon",
+        model="gemini-4-carbon",
         client=_MockClient(),
         require_human_approval_above_cost_m=500.0,
     )
@@ -1448,7 +1448,7 @@ def test_dialectical_h1_obstruction_and_hodge_negotiation_mock():
                 return responses[idx]
 
     elicitor = LiveGeminiMoAElicitor(
-        model="gemini-4-argon",
+        model="gemini-4-carbon",
         client=_MockClient(),
         require_human_approval_above_cost_m=500.0,
         thinking_level="high",
@@ -1521,12 +1521,12 @@ def test_dialectical_h1_obstruction_and_hodge_negotiation_mock():
 
 def test_live_gemini_4_argon_dialectical_h1_obstruction_resolution():
     """
-    Live Frontier A Integration Test against `gemini-4-argon`:
+    Live Frontier A Integration Test against `gemini-4-carbon`:
     Spawns 3 independent live specialist sub-agents (`Power_Thermal_Specialist`,
     `Structures_Mass_Specialist`, `Avionics_Guidance_Specialist`) that induce a
     non-trivial H^1 topological obstruction (beta_1 = 1 > 0), decomposes the
     coboundary via the 1-Hodge Laplacian Delta^1, feeds the harmonic obstruction
-    back to `gemini-4-argon` (`previous_interaction_id`), and verifies autonomous
+    back to `gemini-4-carbon` (`previous_interaction_id`), and verifies autonomous
     resolution (beta_1: 1 -> 0, QUARANTINE -> ELIGIBLE).
     """
     import os
@@ -1544,7 +1544,7 @@ def test_live_gemini_4_argon_dialectical_h1_obstruction_resolution():
         pytest.skip("No GEMINI_API_KEY found for live Gemini 4 dialectical H^1 test.")
 
     elicitor = LiveGeminiMoAElicitor(
-        model="gemini-4-argon",
+        model="gemini-4-carbon",
         require_human_approval_above_cost_m=1000.0,
     )
     bundle = elicitor.run_dialectical_h1_obstruction_study(
@@ -1651,7 +1651,7 @@ def test_sysml_shock_cosimulation_and_robotic_manifold_gate_mock():
             )
 
     mock_client = SimpleNamespace(interactions=_MockSysMLInteractionsAPI())
-    bridge = SysMLCoSimulationBridge(model="gemini-4-argon", client=mock_client)
+    bridge = SysMLCoSimulationBridge(model="gemini-4-carbon", client=mock_client)
 
     rec = bridge.run_sysml_shock_cosimulation(sysml_source=sysml_source)
     assert rec.sysml_package_name == "Artemis_Lunar_6DOF_Manipulator_SysML"
@@ -1704,9 +1704,9 @@ def test_sysml_shock_cosimulation_and_robotic_manifold_gate_mock():
 
 def test_live_gemini_4_argon_sysml_shock_and_robotic_cosimulation():
     """
-    Live Frontier B Integration Test against `gemini-4-argon`:
+    Live Frontier B Integration Test against `gemini-4-carbon`:
     Ingests `artemis_lunar_rover_manipulator.sysml`, applies the live lunar PSR
-    core-drilling operational shock, invokes `gemini-4-argon` to mutate the
+    core-drilling operational shock, invokes `gemini-4-carbon` to mutate the
     SysML v2 `part def` architecture back into `ker(Delta^0)` (`ELIGIBLE`),
     and gates the 6-DOF robotic trajectory & SO(3) gauge holonomy execution.
     """
@@ -1722,7 +1722,7 @@ def test_live_gemini_4_argon_sysml_shock_and_robotic_cosimulation():
     sysml_source = Path("sol-decide/examples/artemis_lunar_rover_manipulator.sysml").read_text(
         encoding="utf-8"
     )
-    bridge = SysMLCoSimulationBridge(model="gemini-4-argon", thinking_level="high")
+    bridge = SysMLCoSimulationBridge(model="gemini-4-carbon", thinking_level="high")
     rec = bridge.run_sysml_shock_cosimulation(sysml_source=sysml_source)
 
     assert rec.shocked_quarantine_governance.policy_decision.status == PolicyStatus.QUARANTINE
@@ -1858,7 +1858,7 @@ def test_governance_court_ledger_and_differential_shock_timeline(tmp_path):
             )
 
     elicitor = LiveGeminiMoAElicitor(
-        model="gemini-4-argon",
+        model="gemini-4-carbon",
         client=SimpleNamespace(interactions=_MockDialecticalInteractions()),
     )
     bundle_h1 = elicitor.run_dialectical_h1_obstruction_study("Design deep-space bus.")
@@ -1904,7 +1904,7 @@ def test_governance_court_ledger_and_differential_shock_timeline(tmp_path):
             )
 
     cosim_bridge = SysMLCoSimulationBridge(
-        model="gemini-4-argon",
+        model="gemini-4-carbon",
         client=SimpleNamespace(interactions=_MockSysMLInteractions()),
     )
     sysml_rec = cosim_bridge.run_sysml_shock_cosimulation(sysml_source=sysml_source)
@@ -1978,7 +1978,7 @@ def test_cellular_chain_homology_and_interdimensional_wormhole_bridge_mock(tmp_p
     from sol_edge.runtime.replay import replay_events
     from sol_edge.runtime.state import RuntimeStatus
 
-    bridge = InterDimensionalWormholeBridge(model="gemini-4-argon")
+    bridge = InterDimensionalWormholeBridge(model="gemini-4-carbon")
     complex_3d = bridge.build_canonical_substrate_complex("SOL_Decide_3D_Sheaf", stalk_dim=3)
 
     # 1. Verify CellularChainHomologyEngine mathematical identities on 3D complex
@@ -2111,7 +2111,7 @@ def test_cellular_chain_homology_and_interdimensional_wormhole_bridge_mock(tmp_p
 
 def test_live_gemini_4_argon_interdimensional_wormhole_homology_bridge(tmp_path):
     """
-    Live Frontier D Integration Test against `gemini-4-argon`:
+    Live Frontier D Integration Test against `gemini-4-carbon`:
     Calibrates the Inter-Dimensional Dirac-Delta Wormhole chain map f_bullet across
     3D `sol-decide` -> 4D `Frontier_OS` `ExcitonEngine` -> 2D `HippocampalMemorySink`
     -> U(N) `PhotonicSheafDilation` MZI mesh, verifying exact homological commutation
@@ -2126,7 +2126,7 @@ def test_live_gemini_4_argon_interdimensional_wormhole_homology_bridge(tmp_path)
     if not (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")):
         pytest.skip("No GEMINI_API_KEY found for live Gemini 4 wormhole homology test.")
 
-    bridge = InterDimensionalWormholeBridge(model="gemini-4-argon", thinking_level="high")
+    bridge = InterDimensionalWormholeBridge(model="gemini-4-carbon", thinking_level="high")
     ep = bridge.run_interdimensional_wormhole_episode(
         inject_cycle0_throat_shear=0.35,
         tmp_storage_dir=tmp_path / "live_hippocampus",
@@ -2248,7 +2248,7 @@ def test_persistent_homology_filtration_and_ollivier_ricci_surgery_mock(tmp_path
             )
 
     orchestrator = OllivierRicciSurgeryOrchestrator(
-        model="gemini-4-argon",
+        model="gemini-4-carbon",
         client=SimpleNamespace(interactions=_MockRicciSurgeryInteractions()),
         thinking_level="high",
     )
@@ -2315,7 +2315,7 @@ def test_persistent_homology_filtration_and_ollivier_ricci_surgery_mock(tmp_path
 
 def test_live_gemini_4_argon_persistent_ricci_surgery():
     """
-    Live Frontier G Integration Test against `gemini-4-argon`:
+    Live Frontier G Integration Test against `gemini-4-carbon`:
     Synthesizes a Hamilton-Perelman `RicciFlowSurgerySpec` when an Ollivier-Ricci
     neck-pinch singularity collapses the essential `H_1` wormhole persistence bar,
     restoring the barcode (`Delta_BN == 0.0`) and clearing `SolEdgeRicciSurgeryGate`
@@ -2330,7 +2330,7 @@ def test_live_gemini_4_argon_persistent_ricci_surgery():
     if not (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")):
         pytest.skip("No GEMINI_API_KEY found for live Gemini 4 Ricci surgery test.")
 
-    orchestrator = OllivierRicciSurgeryOrchestrator(model="gemini-4-argon", thinking_level="high")
+    orchestrator = OllivierRicciSurgeryOrchestrator(model="gemini-4-carbon", thinking_level="high")
     ep = orchestrator.run_persistent_ricci_surgery_episode(
         inject_cycle0_throat_conductance=0.04,
     )
@@ -2450,7 +2450,7 @@ def test_non_hermitian_skin_effect_and_pt_symmetry_gate_mock(tmp_path):
             )
 
     orchestrator = NonHermitianPTSkinOrchestrator(
-        model="gemini-4-argon",
+        model="gemini-4-carbon",
         client=SimpleNamespace(interactions=_MockNHPTInteractions()),
         thinking_level="high",
     )
@@ -2521,7 +2521,7 @@ def test_non_hermitian_skin_effect_and_pt_symmetry_gate_mock(tmp_path):
 
 def test_live_gemini_4_argon_non_hermitian_skin_pt_gate():
     """
-    Live Frontier H Integration Test against `gemini-4-argon`:
+    Live Frontier H Integration Test against `gemini-4-carbon`:
     Synthesizes a `NonHermitianPTSurgerySpec` when supercritical optical pump gain
     (`g = 1.35 > g_EP = 1.00`) and non-reciprocal Hatano-Nelson drift (`gamma = 0.95`)
     break PT-symmetry and localize skin modes at the boundary, restoring unbroken
@@ -2537,7 +2537,7 @@ def test_live_gemini_4_argon_non_hermitian_skin_pt_gate():
     if not (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")):
         pytest.skip("No GEMINI_API_KEY found for live Gemini 4 Non-Hermitian PT test.")
 
-    orchestrator = NonHermitianPTSkinOrchestrator(model="gemini-4-argon", thinking_level="high")
+    orchestrator = NonHermitianPTSkinOrchestrator(model="gemini-4-carbon", thinking_level="high")
     ep = orchestrator.run_non_hermitian_pt_episode(
         inject_cycle0_skin_gamma=0.95,
         inject_cycle0_pt_gain_g=1.35,
@@ -2592,7 +2592,7 @@ def test_sol_continuum_agentic_discovery_and_change_observatory_mock(tmp_path):
     record = orchestrator.run_continuum_discovery_episode(
         study_name="SolContinuum_Autonomous_Guild_Discovery_v1",
         gemini_client=None,
-        model="gemini-4-argon",
+        model="gemini-4-carbon",
         register_in_observatory_db=True,
     )
 
@@ -2630,7 +2630,7 @@ def test_sol_continuum_agentic_discovery_and_change_observatory_mock(tmp_path):
 
 def test_live_gemini_4_argon_sol_continuum_discovery_observatory(tmp_path):
     """
-    Live Frontier I Integration Test against `gemini-4-argon`:
+    Live Frontier I Integration Test against `gemini-4-carbon`:
     Synthesizes a `ContinuumDiscoveryProposalSpec` for the 5-agent `ContinuumAgentGuild`,
     verifies Cycle 0 `QUARANTINE` -> Cycle 1 `ELIGIBLE` across `conJecture` WGSL and
     `HippocampalMemorySink`, and archives a compatible `sol-change` experiment with
@@ -2660,7 +2660,7 @@ def test_live_gemini_4_argon_sol_continuum_discovery_observatory(tmp_path):
     record = orchestrator.run_continuum_discovery_episode(
         study_name="SolContinuum_Autonomous_Guild_Discovery_v1",
         gemini_client=client,
-        model="gemini-4-argon",
+        model="gemini-4-carbon",
         register_in_observatory_db=True,
     )
 
@@ -2699,7 +2699,7 @@ def test_lumina_coding_library_and_ranger_corps_observatory_mock(tmp_path):
     record = orchestrator.run_lumina_observatory_episode(
         study_name="Lumina_Ranger_Corps_Observatory_Sovereignty_v1",
         gemini_client=None,
-        model="gemini-4-argon",
+        model="gemini-4-carbon",
         register_in_observatory_db=True,
         persist_library_staging=False,
     )
@@ -2728,7 +2728,7 @@ def test_lumina_coding_library_and_ranger_corps_observatory_mock(tmp_path):
 @pytest.mark.live_gemini
 def test_live_gemini_4_argon_lumina_ranger_corps_observatory(tmp_path):
     """
-    Live Frontier J Integration Test against `gemini-4-argon`:
+    Live Frontier J Integration Test against `gemini-4-carbon`:
     Synthesizes a `LuminaRangerObservatoryProposalSpec` for the Sovereign Domain,
     Lumina Ranger Corps, and Lumina Coding Library, verifies Cycle 0 `QUARANTINE` ->
     Cycle 1 `ELIGIBLE` across all 7 Sovereignty Rules, and archives a zero-warning
@@ -2758,7 +2758,7 @@ def test_live_gemini_4_argon_lumina_ranger_corps_observatory(tmp_path):
     record = orchestrator.run_lumina_observatory_episode(
         study_name="Lumina_Ranger_Corps_Observatory_Sovereignty_v1",
         gemini_client=client,
-        model="gemini-4-argon",
+        model="gemini-4-carbon",
         register_in_observatory_db=True,
         persist_library_staging=False,
     )

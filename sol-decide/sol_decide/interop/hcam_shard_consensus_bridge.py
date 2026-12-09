@@ -214,12 +214,12 @@ class HCAMShardAuditReport:
 
 class Gemini4HCAMShardReasoner:
     """
-    Executes live Gemini 4 Argon (`gemini-4-argon`, `thinking_level="high"`) structured
+    Executes live Gemini 4 Argon (`gemini-4-carbon`, `thinking_level="high"`) structured
     reasoning for Banked HCAM, Cross-Shard Consensus & Live Topology Migration/GC when
     `GEMINI_API_KEY` or an injected `gemini_client` is present, or deterministic offline synthesis.
     """
 
-    DEFAULT_MODEL = "gemini-4-argon"
+    DEFAULT_MODEL = "gemini-4-carbon"
 
     def __init__(
         self,

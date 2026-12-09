@@ -63,7 +63,7 @@ def test_sol_continuum_guild_gate_and_change_observatory_archive() -> None:
         record = orchestrator.run_continuum_discovery_episode(
             study_name="SolContinuum_Autonomous_Guild_Discovery_v1",
             gemini_client=None,
-            model="gemini-4-argon",
+            model="gemini-4-carbon",
             register_in_observatory_db=True,
         )
 
@@ -216,7 +216,7 @@ def test_lumina_coding_library_and_ranger_corps_observatory_integration() -> Non
         record = orchestrator.run_lumina_observatory_episode(
             study_name="Lumina_Ranger_Corps_Observatory_Sovereignty_v1",
             gemini_client=None,
-            model="gemini-4-argon",
+            model="gemini-4-carbon",
             register_in_observatory_db=True,
             persist_library_staging=False,
         )

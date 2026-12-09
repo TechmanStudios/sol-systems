@@ -943,7 +943,7 @@ SOL_LENS_SCHEMA_V02 = "techman.sol-lens.proof-packet/v0.2"
 class GeminiReasoningTelemetry:
     """
     Captures model reasoning steps (`thought` signatures & summaries) and token
-    telemetry from the Gemini Interactions API (`gemini-4-argon` vs `gemini-3.8-flash`).
+    telemetry from the Gemini Interactions API (`gemini-4-carbon` vs `gemini-3.8-flash`).
     """
     model_used: str = DEFAULT_GEMINI_MODEL
     interaction_id: str = "int_local"

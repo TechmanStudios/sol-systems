@@ -6,7 +6,7 @@ Frontier B of the SOL Systems Continuum.
 Connects:
 1. `SysMLKerMLParser` (.sysml textual models & KerML JSON ASTs) -> `SheafDecisionComplex`
 2. `DifferentialDeltaEngine` (`OperationalShock`s from 3D manifold / physical telemetry)
-3. `LiveGeminiMoAElicitor` (`gemini-4-argon` architectural mutation under shock)
+3. `LiveGeminiMoAElicitor` (`gemini-4-carbon` architectural mutation under shock)
 4. `RoboticManifoldActuationGate` (`sol-edge` zero-trust pre-execution gate for 6-DOF
    robotic geodesic trajectories and SO(3) non-abelian Wilson loop gauge holonomy).
 """
@@ -106,7 +106,7 @@ from sol_edge.runtime.state import RuntimeState, RuntimeStatus
 
 class SysMLArchitectureMutationSpec(BaseModel):
     """
-    Structured output schema for Gemini 4 (`gemini-4-argon`) when an
+    Structured output schema for Gemini 4 (`gemini-4-carbon`) when an
     `OperationalShock` strikes a SysML v2 `part def` option and induces
     coboundary strain (`activated_coboundary_edges`) or a hard constraint breach.
     """
@@ -837,7 +837,7 @@ class SysMLCoSimulationBridge:
     2. Evaluates the baseline SysML architecture & governs all `part def` options via `sol-edge`.
     3. Applies live `OperationalShock`s (`DifferentialDeltaEngine`), isolating strained
        sheaf coboundary edges and quarantining the violated option in `sol-edge`.
-    4. Invokes Gemini 4 (`gemini-4-argon`) to mutate the shocked SysML `part def`
+    4. Invokes Gemini 4 (`gemini-4-carbon`) to mutate the shocked SysML `part def`
        back into `ker(Delta^0)` (`ELIGIBLE`) and exports the updated `.sysml` source.
     5. Gates physical 6-DOF robotic trajectory & SO(3) Wilson loop holonomy commits
        through `RoboticManifoldActuationGate`.
@@ -955,7 +955,7 @@ class SysMLCoSimulationBridge:
         previous_interaction_id: Optional[str] = None,
     ) -> Tuple[SysMLArchitectureMutationSpec, str, GeminiReasoningTelemetry]:
         """
-        Calls Gemini 4 (`gemini-4-argon`) via the Interactions API to synthesize
+        Calls Gemini 4 (`gemini-4-carbon`) via the Interactions API to synthesize
         a `SysMLArchitectureMutationSpec` that absorbs `shocks` and restores
         all hard SysML constraint intervals.
         """

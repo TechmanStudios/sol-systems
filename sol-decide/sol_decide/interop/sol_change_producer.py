@@ -161,7 +161,7 @@ def build_observatory_context_sidecar(
     study_name: str,
     workflow_version: str,
     executed_at: str,
-    model: str = "gemini-4-argon",
+    model: str = "gemini-4-carbon",
     provider: str = "google_genai_interactions_v1",
     temperature: float = 0.0,
     seed: int = 42,

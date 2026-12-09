@@ -53,22 +53,31 @@ from sol_continuum.reflective_domain import (
 
 
 def _ensure_domain_paths(repo_root: Path) -> None:
+    import importlib.util
+
     for p in (
         repo_root,
         repo_root / "sol",
         repo_root / "sol" / "csm",
         repo_root / "sol" / "pure_wave",
-        repo_root / "sol" / "tools" / "sol-core",
         repo_root / "Frontier_OS",
         repo_root / "Frontier_OS" / "Exciton-MoA",
         repo_root / "sol-decide",
         repo_root / "sol-edge" / "src",
         repo_root / "sol-change",
         repo_root / "sol-holo",
+        repo_root / "sol" / "tools" / "sol-core",
     ):
         ps = str(p)
         if p.exists() and ps not in sys.path:
             sys.path.insert(0, ps)
+    core_tel = repo_root / "sol" / "tools" / "sol-core" / "telemetry.py"
+    if core_tel.is_file() and not hasattr(sys.modules.get("telemetry"), "trace_span"):
+        spec = importlib.util.spec_from_file_location("telemetry", core_tel)
+        if spec is not None and spec.loader is not None:
+            mod = importlib.util.module_from_spec(spec)
+            sys.modules["telemetry"] = mod
+            spec.loader.exec_module(mod)
 
 
 def _canonical_json(data: Any) -> str:

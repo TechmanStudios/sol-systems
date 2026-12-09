@@ -4,13 +4,13 @@ SOL-Continuum — Reflective Agentic Domain & Holographic Substrate Encoder
 Bridges the 7-pillar Holographic Organism (`SOLHoloOrganism`: `sol-holo`, `sol-decide`,
 `sol-continuum`, `sol-change`, `sol-lens`, `sol-studio`, `sol-edge`) upward into the
 Reflective Agentic Domain (`sol-cortex`, `sol-hippocampus`, `sol-rsi / self-train`)
-powered by `gemini-4-argon` (1,048,576-token context window, 95% implicit prefix caching).
+powered by `gemini-4-carbon` (1,048,576-token context window, 95% implicit prefix caching).
 
 Key Components:
   1. `HolographicSubstrateSnapshot`: Canonical 7-pillar telemetry & topological state snapshot.
   2. `HolographicContextEncoder`: Deterministic, byte-stable 1M-context manifold frame encoder
      producing a canonical prefix >= 4,096 tokens so all 4 specialist agents in the Reflective
-     Computing Guild share an identical prefix for 95% implicit cache hits on `gemini-4-argon`.
+     Computing Guild share an identical prefix for 95% implicit cache hits on `gemini-4-carbon`.
 """
 from __future__ import annotations
 
@@ -611,7 +611,7 @@ class HolographicContextEncoder:
         sections = [
             "================================================================================",
             "SOL V3 BRAIN MANIFEST — CANONICAL HOLOGRAPHIC MANIFOLD CONTEXT FRAME (v3.0)",
-            "TARGET MODEL: gemini-4-argon | IMPLICIT PREFIX CACHE FRAME (>= 4,096 TOKENS)",
+            "TARGET MODEL: gemini-4-carbon | IMPLICIT PREFIX CACHE FRAME (>= 4,096 TOKENS)",
             f"SACRED CORE GRAPH SHA-256: {self.snapshot.sacred_core_graph_sha256}",
             f"SNAPSHOT DIGEST: {self.snapshot.snapshot_digest}",
             "================================================================================",

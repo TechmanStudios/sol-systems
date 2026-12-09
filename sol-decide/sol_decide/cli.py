@@ -59,7 +59,7 @@ def main(argv=None) -> int:
         "--model",
         type=str,
         default="gemini-3.8-flash",
-        help="Gemini model name (default: gemini-3.8-flash; e.g., gemini-4-argon)",
+        help="Gemini model name (default: gemini-3.8-flash; e.g., gemini-4-carbon)",
     )
     p_live.add_argument(
         "--thinking-level",
@@ -104,8 +104,8 @@ def main(argv=None) -> int:
     p_wgsl.add_argument(
         "--model",
         type=str,
-        default="gemini-4-argon",
-        help="Gemini model name (default: gemini-4-argon)",
+        default="gemini-4-carbon",
+        help="Gemini model name (default: gemini-4-carbon)",
     )
     p_wgsl.add_argument(
         "--trials",
@@ -168,8 +168,8 @@ def main(argv=None) -> int:
     p_swarm.add_argument(
         "--model",
         type=str,
-        default="gemini-4-argon",
-        help="Gemini model name (default: gemini-4-argon)",
+        default="gemini-4-carbon",
+        help="Gemini model name (default: gemini-4-carbon)",
     )
     p_swarm.add_argument(
         "--payload-kg",
@@ -240,8 +240,8 @@ def main(argv=None) -> int:
     p_umok.add_argument(
         "--model",
         type=str,
-        default="gemini-4-argon",
-        help="Gemini model name (default: gemini-4-argon)",
+        default="gemini-4-carbon",
+        help="Gemini model name (default: gemini-4-carbon)",
     )
     p_umok.add_argument(
         "--steps",
@@ -312,8 +312,8 @@ def main(argv=None) -> int:
     p_mitotic.add_argument(
         "--model",
         type=str,
-        default="gemini-4-argon",
-        help="Gemini model name (default: gemini-4-argon)",
+        default="gemini-4-carbon",
+        help="Gemini model name (default: gemini-4-carbon)",
     )
     p_mitotic.add_argument(
         "--trials",
@@ -372,8 +372,8 @@ def main(argv=None) -> int:
     p_stwm.add_argument(
         "--model",
         type=str,
-        default="gemini-4-argon",
-        help="Gemini model name (default: gemini-4-argon)",
+        default="gemini-4-carbon",
+        help="Gemini model name (default: gemini-4-carbon)",
     )
     p_stwm.add_argument(
         "--trials",
@@ -432,8 +432,8 @@ def main(argv=None) -> int:
     p_rsi.add_argument(
         "--model",
         type=str,
-        default="gemini-4-argon",
-        help="Gemini model name (default: gemini-4-argon)",
+        default="gemini-4-carbon",
+        help="Gemini model name (default: gemini-4-carbon)",
     )
     p_rsi.add_argument(
         "--trials",
@@ -492,8 +492,8 @@ def main(argv=None) -> int:
     p_hcam.add_argument(
         "--model",
         type=str,
-        default="gemini-4-argon",
-        help="Gemini model name (default: gemini-4-argon)",
+        default="gemini-4-carbon",
+        help="Gemini model name (default: gemini-4-carbon)",
     )
     p_hcam.add_argument(
         "--trials",
@@ -552,8 +552,8 @@ def main(argv=None) -> int:
     p_wgsimd.add_argument(
         "--model",
         type=str,
-        default="gemini-4-argon",
-        help="Gemini model name (default: gemini-4-argon)",
+        default="gemini-4-carbon",
+        help="Gemini model name (default: gemini-4-carbon)",
     )
     p_wgsimd.add_argument(
         "--trials",
@@ -612,8 +612,8 @@ def main(argv=None) -> int:
     p_burnin.add_argument(
         "--model",
         type=str,
-        default="gemini-4-argon",
-        help="Gemini model name (default: gemini-4-argon)",
+        default="gemini-4-carbon",
+        help="Gemini model name (default: gemini-4-carbon)",
     )
     p_burnin.add_argument(
         "--trials",
@@ -666,7 +666,7 @@ def main(argv=None) -> int:
     )
     p_fx.add_argument("--study-name", type=str, default="Frontier_X_Entangled_Cadence_Wavefront_2PC")
     p_fx.add_argument("--trials", type=int, default=5)
-    p_fx.add_argument("--model", type=str, default="gemini-4-argon")
+    p_fx.add_argument("--model", type=str, default="gemini-4-carbon")
     p_fx.add_argument("--export-observatory-bundle", "--export-observatory-dir", dest="export_observatory_bundle", type=str, default="")
     p_fx.add_argument(
         "--export-lens-packet",
@@ -688,7 +688,7 @@ def main(argv=None) -> int:
     )
     p_fy.add_argument("--study-name", type=str, default="Frontier_Y_Waveguide_Channel_Layout_Local_Staging")
     p_fy.add_argument("--trials", type=int, default=5)
-    p_fy.add_argument("--model", type=str, default="gemini-4-argon")
+    p_fy.add_argument("--model", type=str, default="gemini-4-carbon")
     p_fy.add_argument("--export-observatory-bundle", "--export-observatory-dir", dest="export_observatory_bundle", type=str, default="")
     p_fy.add_argument(
         "--export-lens-packet",
@@ -710,7 +710,7 @@ def main(argv=None) -> int:
     )
     p_fz.add_argument("--study-name", type=str, default="Frontier_Z_Sovereign_Court_Final_Gate_System_Lockdown")
     p_fz.add_argument("--trials", type=int, default=5)
-    p_fz.add_argument("--model", type=str, default="gemini-4-argon")
+    p_fz.add_argument("--model", type=str, default="gemini-4-carbon")
     p_fz.add_argument("--export-observatory-bundle", "--export-observatory-dir", dest="export_observatory_bundle", type=str, default="")
     p_fz.add_argument(
         "--export-lens-packet",
@@ -732,9 +732,9 @@ def main(argv=None) -> int:
     )
     p_v3.add_argument("--study-name", type=str, default="V3_Brain_Manifest_Reflective_Agentic_Domain")
     p_v3.add_argument("--trials", type=int, default=5)
-    p_v3.add_argument("--model", type=str, default="gemini-4-argon")
+    p_v3.add_argument("--model", type=str, default="gemini-4-carbon")
     p_v3.add_argument("--thinking-level", type=str, default="high", choices=["minimal", "low", "medium", "high"])
-    p_v3.add_argument("--live", action="store_true", help="Use live gemini-4-argon API if GEMINI_API_KEY is set")
+    p_v3.add_argument("--live", action="store_true", help="Use live gemini-4-carbon API if GEMINI_API_KEY is set")
     p_v3.add_argument(
         "--enable-substrate-tools",
         dest="enable_substrate_tools",

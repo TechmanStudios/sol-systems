@@ -2,7 +2,7 @@
 SOL-Continuum — Live Substrate Tool Sandbox & Emergent Phenomena Suite
 ======================================================================
 Exposes the 6 dormant SOL emergent-computing subsystems as live callable
-tools for `gemini-4-argon` inside the `V3BrainReflectiveOrchestrator` loop:
+tools for `gemini-4-carbon` inside the `V3BrainReflectiveOrchestrator` loop:
 
   1. `sol_fork_and_rollout_superposition`:
      Clones the live 140-node `SOLEngine` (`snapshot_state`), injects 5-basin
@@ -53,6 +53,8 @@ from sol_continuum.reflective_domain import verify_sacred_core_graph_sha256
 
 
 def _ensure_substrate_paths(repo_root: Path | None = None) -> Path:
+    import importlib.util
+
     root = repo_root or Path(__file__).resolve().parents[2]
     candidates = [
         root,
@@ -60,7 +62,6 @@ def _ensure_substrate_paths(repo_root: Path | None = None) -> Path:
         root / "sol" / "pure_wave",
         root / "sol" / "csm",
         root / "sol" / "scratch",
-        root / "sol" / "tools" / "sol-core",
         root / "sol" / "tools" / "sol-hippocampus",
         root / "sol" / "tools" / "sol-rsi",
         root / "sol" / "tools" / "sol-rsi" / "coding_library",
@@ -69,11 +70,19 @@ def _ensure_substrate_paths(repo_root: Path | None = None) -> Path:
         root / "sol-continuum",
         root / "sol-change",
         root / "sol-edge" / "src",
+        root / "sol" / "tools" / "sol-core",
     ]
     for path in candidates:
         path_str = str(path)
         if path.exists() and path_str not in sys.path:
             sys.path.insert(0, path_str)
+    core_tel = root / "sol" / "tools" / "sol-core" / "telemetry.py"
+    if core_tel.is_file() and not hasattr(sys.modules.get("telemetry"), "trace_span"):
+        spec = importlib.util.spec_from_file_location("telemetry", core_tel)
+        if spec is not None and spec.loader is not None:
+            mod = importlib.util.module_from_spec(spec)
+            sys.modules["telemetry"] = mod
+            spec.loader.exec_module(mod)
     return root
 
 
