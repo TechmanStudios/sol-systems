@@ -92,9 +92,17 @@ from .waveguide_channels import (
     WaveguideChannelStagingEngine,
     WaveguideChannelStagingReport,
 )
+from .csm_domain import (
+    CSM_UNIFIED_TOOL_DECLARATIONS,
+    CSMAgenticDomain,
+    CSMEpisodeReport,
+)
 
 __all__ = [
     "COMMAND_PROTOCOL_VERBS",
+    "CSM_UNIFIED_TOOL_DECLARATIONS",
+    "CSMAgenticDomain",
+    "CSMEpisodeReport",
     "CO_OPTIMIZED_COLLAPSE_FACTOR",
     "CO_OPTIMIZED_FLIP_THRESHOLD",
     "EXPECTED_CORE_GRAPH_SHA256",

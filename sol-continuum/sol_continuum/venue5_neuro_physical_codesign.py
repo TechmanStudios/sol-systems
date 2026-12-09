@@ -56,6 +56,8 @@ def _ensure_venue5_paths(repo_root: Path | None = None) -> Path:
     candidates = [
         root,
         root / "sol",
+        root / "sol" / "pure_wave",
+        root / "sol" / "csm",
         root / "sol" / "scratch",
         root / "sol" / "tools" / "sol-core",
         root / "sol" / "tools" / "sol-rsi",

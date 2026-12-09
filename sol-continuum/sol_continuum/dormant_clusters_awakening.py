@@ -126,6 +126,8 @@ def _ensure_sol_paths(repo_root: Path) -> Path:
         sol_root / "tools" / "continuity",
         sol_root / "tools" / "dashboard_automation",
         sol_root / "solCompiler",
+        sol_root / "pure_wave",
+        sol_root / "csm",
         sol_root / "scratch",
         repo_root / "sol-decide",
     ]
@@ -2264,7 +2266,7 @@ def _run_rsi_inventor_and_level_chambers_impl(
         "sol_rsi_agentic_inventor", sol_root / "tools" / "sol-rsi" / "agentic_inventor.py"
     )
     lumina_mod = _load_module_by_path(
-        "lumina_compiler", sol_root / "scratch" / "lumina_compiler.py"
+        "lumina_compiler", sol_root / "pure_wave" / "lumina_compiler.py"
     )
     lvl_agents_mod = _load_module_by_path(
         "sol_rsi_level_agents",

@@ -57,6 +57,8 @@ def _ensure_substrate_paths(repo_root: Path | None = None) -> Path:
     candidates = [
         root,
         root / "sol",
+        root / "sol" / "pure_wave",
+        root / "sol" / "csm",
         root / "sol" / "scratch",
         root / "sol" / "tools" / "sol-core",
         root / "sol" / "tools" / "sol-hippocampus",
@@ -933,6 +935,8 @@ class SubstrateToolSandbox:
             "project_personal_phase_plasticity": self.sol_project_personal_phase_plasticity,
             "sol_run_whole_engine_sigma_abc_cascade": self.sol_run_whole_engine_sigma_abc_cascade,
             "run_whole_engine_sigma_abc_cascade": self.sol_run_whole_engine_sigma_abc_cascade,
+            "sol_csm_domain_step": self.sol_csm_domain_step,
+            "csm_domain_step": self.sol_csm_domain_step,
         }
         if name not in dispatch_map:
             raise ValueError(f"Unknown substrate tool: {name}")
@@ -2960,6 +2964,32 @@ class SubstrateToolSandbox:
         return res
 
     project_personal_phase_plasticity = sol_project_personal_phase_plasticity
+
+    def sol_csm_domain_step(
+        self,
+        mode: str = "omega_episode",
+        auto_repair: bool = True,
+        hypotheses: list[str] | None = None,
+        counterfactual_quench_basins: list[str] | None = None,
+        payload: dict[str, Any] | None = None,
+        **_kwargs: Any,
+    ) -> dict[str, Any]:
+        """Unified Continuous Semantic Manifold (CSM) Agentic Domain Gateway (`Omega_CSM`)."""
+        from sol_continuum.csm_domain import CSMAgenticDomain
+
+        domain = CSMAgenticDomain(repo_root=self.repo_root)
+        res = domain.step(
+            mode=mode,
+            auto_repair=bool(auto_repair),
+            hypotheses=hypotheses,
+            counterfactual_quench_basins=counterfactual_quench_basins,
+            payload=payload,
+            sandbox=self,
+        )
+        res.setdefault("subsystem", "Continuous_Semantic_Manifold_Agentic_Domain")
+        return res
+
+    csm_domain_step = sol_csm_domain_step
 
     def sol_run_whole_engine_sigma_abc_cascade(
         self,

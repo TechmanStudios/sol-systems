@@ -2849,37 +2849,59 @@ class GovernanceCourtLedger:
             "frontier_q_summary_digest": fq_digest,
         }
 
-    def record_mitotic_foliation_episode(
+    def _record_csm_two_cycle_frontier_episode(
         self,
         record: Any,
+        *,
+        int_prefix: str,
+        run_slug: str,
+        run_mode: str,
+        metadata_error_msg: str,
+        default_option_id: str,
+        selected_option_name: str,
+        default_rationale: str,
+        signer_role: str,
+        telemetry_agent_role: str,
+        repair_kind: str,
+        verification_attr: str,
+        verified_flag_key: str,
+        verified_return_key: str,
+        digest_attr: str,
+        dirichlet_energy: float,
+        coboundary_norm: float,
+        causal_emergence_delta_ei: float,
+        pre_harmonic_norm: float,
+        post_harmonic_norm: float,
+        l2_projection_distance: float,
+        pre_stalk_fields: Dict[str, Any],
+        post_stalk_base_fields: Dict[str, Any],
     ) -> Dict[str, Any]:
         """
-        Persists a Frontier R `MitoticFoliationEpisodeRecord` (Mitotic 2D Surface Foliation,
-        Toroidal Surgery S^1 x S^1 & Hippocampal Hawking Radiation Memory Sink) into:
-        - `governance_court_runs`
-        - `sol_edge_runtime_events` (4-event streams for Cycle 0 QUARANTINE and Cycle 1 ELIGIBLE)
-        - `gemini_thought_signatures`
-        - `cohomological_repair_records` (`repair_kind="mitotic_2d_foliation_toroidal_hawking_surgery"`)
+        Canonical Omega_CSM boundary projection kernel (`partial_edge`) persisting any
+        2-cycle (`Cycle 0 QUARANTINE -> Cycle 1 ELIGIBLE`) Frontier episode across
+        `governance_court_runs`, `sol_edge_runtime_events`, `gemini_thought_signatures`,
+        and `cohomological_repair_records` with exact SHA-256 `ledger_entry_digest` parity.
         """
-        int_id = str(getattr(record, "interaction_id", f"mitotic-{record.experiment_id}"))
-        int_suffix = re.sub(r"[-_.]{2,}", "-", re.sub(r"[^a-z0-9_.-]+", "-", int_id[-10:].lower())).strip("-_.") or "0"
-        run_id = f"run:mitotic-foliation:{record.experiment_id}:{int_suffix}"[:128]
+        int_id = str(getattr(record, "interaction_id", f"{int_prefix}-{record.experiment_id}"))
+        int_suffix = (
+            re.sub(r"[-_.]{2,}", "-", re.sub(r"[^a-z0-9_.-]+", "-", int_id[-10:].lower())).strip("-_.")
+            or "0"
+        )
+        run_id = f"run:{run_slug}:{record.experiment_id}:{int_suffix}"[:128]
         pkt = (
             getattr(record, "candidate_packet", None)
             or getattr(record, "sol_lens_packet", None)
             or getattr(record, "proof_packet", {})
         )
-        packet_id = str(pkt.get("packet_id", f"pkt:mitotic-foliation:{int_suffix}"))
+        packet_id = str(pkt.get("packet_id", f"pkt:{run_slug}:{int_suffix}"))
         study_name = str(record.study_name)
-        run_mode = "mitotic_foliation_observatory"
         if not self._verify_continuum_frontier_metadata(run_mode, json.dumps(pkt, sort_keys=True)):
-            raise ValueError("Frontier R mitotic foliation metadata verification failed (fail-closed).")
+            raise ValueError(metadata_error_msg)
         telemetry = getattr(record, "reasoning_telemetry", None)
         model_used = str(getattr(telemetry, "model_used", "gemini-4-argon") or "gemini-4-argon")
         interaction_id = int_id
         t_level = str(getattr(telemetry, "thinking_level", "high") or "high")
-        selected_opt_id = str(getattr(record, "selected_option_id", "opt_mitotic_2d_toroidal_hawking_sink"))
-        selected_opt_name = "Mitotic 2D Surface Foliation, Toroidal Surgery (S^1 x S^1) & Hawking Sink"
+        selected_opt_id = str(getattr(record, "selected_option_id", default_option_id))
         policy_status = str(record.cycle1_audit.policy_status)
         runtime_status = "COMPLETED"
         next_transition = "PROMOTE_IF_REVIEWED"
@@ -2904,13 +2926,14 @@ class GovernanceCourtLedger:
         final_state_digest = c1_replayed_digest
 
         spec = getattr(record, "calibration_spec", None)
-        rationale_txt = str(
-            getattr(
-                spec,
-                "cohomological_rationale",
-                "Balanced 2D mitotic foliation (alpha=0.50), toroidal surgery (S^1 x S^1), and Hawking memory sink.",
-            )
-        )
+        rationale_txt = str(getattr(spec, "cohomological_rationale", default_rationale))
+
+        f_ver = getattr(record, verification_attr, {}) or {}
+        f_verified = bool(f_ver.get(verified_flag_key, True))
+        f_digest = str(f_ver.get(digest_attr) or getattr(record, digest_attr, ""))
+        post_stalk_payload = dict(post_stalk_base_fields)
+        post_stalk_payload[verified_return_key] = f_verified
+        post_stalk_payload[digest_attr] = f_digest
 
         with self._conn:
             self._conn.execute("DELETE FROM differential_shock_timeline WHERE run_id = ?", (run_id,))
@@ -2956,23 +2979,23 @@ class GovernanceCourtLedger:
                     interaction_id,
                     t_level,
                     selected_opt_id,
-                    selected_opt_name,
+                    selected_option_name,
                     policy_status,
                     runtime_status,
                     next_transition,
                     int(record.cycle0_audit.effective_beta_1),
                     int(record.cycle1_audit.effective_beta_1),
-                    float(record.cycle1_audit.mass_conservation_residual),
-                    float(record.cycle1_audit.pathway_phase_dissonance_rad),
+                    float(dirichlet_energy),
+                    float(coboundary_norm),
                     1.0,
-                    float(record.cycle1_pathway.hawking_radiated_energy),
+                    float(causal_emergence_delta_ei),
                     final_state_digest,
                     prior_q_digest,
                     prev_run_digest,
                     entry_digest,
                     0,
                     None,
-                    "SOL-Decide Mitotic 2D Foliation & Toroidal Hawking Sink Court",
+                    signer_role,
                     json.dumps(pkt, sort_keys=True),
                     now_iso,
                 ),
@@ -2982,16 +3005,7 @@ class GovernanceCourtLedger:
             self._insert_runtime_events(run_id, f"{selected_opt_id}:cycle1-eligible", c1_events)
 
             if telemetry is not None:
-                self._insert_telemetry_signatures(
-                    run_id, "Mitotic_Foliation_Toroidal_Hawking_Synthesizer", telemetry
-                )
-
-            fr_ver = getattr(record, "frontier_r_verification", {}) or {}
-            fr_verified = bool(fr_ver.get("mitotic_foliation_verified", True))
-            fr_digest = str(
-                fr_ver.get("frontier_r_summary_digest")
-                or getattr(record, "frontier_r_summary_digest", "")
-            )
+                self._insert_telemetry_signatures(run_id, telemetry_agent_role, telemetry)
 
             self._conn.execute(
                 """
@@ -3005,37 +3019,19 @@ class GovernanceCourtLedger:
                 """,
                 (
                     run_id,
-                    "mitotic_2d_foliation_toroidal_hawking_surgery",
+                    repair_kind,
                     selected_opt_id,
                     int(record.cycle0_audit.effective_beta_1),
                     int(record.cycle1_audit.effective_beta_1),
-                    float(record.cycle0_audit.mass_conservation_residual),
-                    float(record.cycle1_audit.mass_conservation_residual),
-                    float(
-                        record.cycle0_audit.pathway_phase_dissonance_rad
-                        - record.cycle1_audit.pathway_phase_dissonance_rad
-                    ),
+                    float(pre_harmonic_norm),
+                    float(post_harmonic_norm),
+                    float(l2_projection_distance),
                     prior_q_digest,
                     final_state_digest,
-                    f"mitotic-c0:{int_suffix}",
+                    f"{int_prefix}-c0:{int_suffix}",
                     interaction_id,
-                    json.dumps(
-                        {
-                            "surface_fission_ratio_alpha": record.cycle0_audit.surface_fission_ratio_alpha,
-                            "mass_conservation_residual": record.cycle0_audit.mass_conservation_residual,
-                            "pathway_phase_dissonance_rad": record.cycle0_audit.pathway_phase_dissonance_rad,
-                        }
-                    ),
-                    json.dumps(
-                        {
-                            "surface_fission_ratio_alpha": record.cycle1_audit.surface_fission_ratio_alpha,
-                            "mass_conservation_residual": record.cycle1_audit.mass_conservation_residual,
-                            "toroidal_genus_g": record.cycle1_audit.toroidal_genus_g,
-                            "euler_characteristic_chi": record.cycle1_audit.euler_characteristic_chi,
-                            "frontier_r_verified": fr_verified,
-                            "frontier_r_summary_digest": fr_digest,
-                        }
-                    ),
+                    json.dumps(pre_stalk_fields),
+                    json.dumps(post_stalk_payload),
                     rationale_txt,
                 ),
             )
@@ -3058,1068 +3054,233 @@ class GovernanceCourtLedger:
             "experiment_id": record.experiment_id,
             "edge_event_count": len(c0_events) + len(c1_events),
             "thought_signature_count": thought_sig_count,
-            "frontier_r_verified": fr_verified,
-            "frontier_r_summary_digest": fr_digest,
+            verified_return_key: f_verified,
+            digest_attr: f_digest,
         }
 
-    def record_stwm_wavefront_episode(
-        self,
-        record: Any,
-    ) -> Dict[str, Any]:
-        """
-        Persists a Frontier S `STWMWavefrontEpisodeRecord` (Coprime Quadrature STWM,
-        Hierarchical Waveguide Carry Fabric & Autonomic MHD-GRU-Jeans Bus) into:
-        - `governance_court_runs`
-        - `sol_edge_runtime_events` (4-event streams for Cycle 0 QUARANTINE and Cycle 1 ELIGIBLE)
-        - `gemini_thought_signatures`
-        - `cohomological_repair_records` (`repair_kind="coprime_stwm_pml_prefix_carry_calibration"`)
-        """
-        int_id = str(getattr(record, "interaction_id", f"stwm-{record.experiment_id}"))
-        int_suffix = re.sub(r"[-_.]{2,}", "-", re.sub(r"[^a-z0-9_.-]+", "-", int_id[-10:].lower())).strip("-_.") or "0"
-        run_id = f"run:stwm-wavefront:{record.experiment_id}:{int_suffix}"[:128]
-        pkt = (
-            getattr(record, "candidate_packet", None)
-            or getattr(record, "sol_lens_packet", None)
-            or getattr(record, "proof_packet", {})
-        )
-        packet_id = str(pkt.get("packet_id", f"pkt:stwm-wavefront:{int_suffix}"))
-        study_name = str(record.study_name)
-        run_mode = "stwm_wavefront_observatory"
-        if not self._verify_continuum_frontier_metadata(run_mode, json.dumps(pkt, sort_keys=True)):
-            raise ValueError("Frontier S STWM wavefront metadata verification failed (fail-closed).")
-        telemetry = getattr(record, "reasoning_telemetry", None)
-        model_used = str(getattr(telemetry, "model_used", "gemini-4-argon") or "gemini-4-argon")
-        interaction_id = int_id
-        t_level = str(getattr(telemetry, "thinking_level", "high") or "high")
-        selected_opt_id = str(
-            getattr(record, "selected_option_id", "opt_coprime_stwm_hierarchical_waveguide_carry")
-        )
-        selected_opt_name = "Coprime Quadrature STWM, Hierarchical Carry Fabric & MHD-GRU-Jeans Bus"
-        policy_status = str(record.cycle1_audit.policy_status)
-        runtime_status = "COMPLETED"
-        next_transition = "PROMOTE_IF_REVIEWED"
-        now_dt = datetime.now(timezone.utc).replace(microsecond=0)
-        now_iso = now_dt.isoformat()
-
-        c0_events, c0_replayed_digest = self._ensure_continuum_cycle_events(
-            run_id=run_id,
-            option_id=selected_opt_id,
-            cycle_label="cycle0",
-            audit_obj=record.cycle0_audit,
-            occurred_at=now_dt,
-        )
-        c1_events, c1_replayed_digest = self._ensure_continuum_cycle_events(
-            run_id=run_id,
-            option_id=selected_opt_id,
-            cycle_label="cycle1",
-            audit_obj=record.cycle1_audit,
-            occurred_at=now_dt,
-        )
-        prior_q_digest = c0_replayed_digest
-        final_state_digest = c1_replayed_digest
-
-        spec = getattr(record, "calibration_spec", None)
-        rationale_txt = str(
-            getattr(
-                spec,
-                "cohomological_rationale",
-                "Coprime quadrature PDM, Brent-Kung/Kogge-Stone waveguide prefix carry, and PML/ADI absorption.",
-            )
+    def record_mitotic_foliation_episode(self, record: Any) -> Dict[str, Any]:
+        """Persists a Frontier R `MitoticFoliationEpisodeRecord` via canonical Omega_CSM boundary kernel."""
+        return self._record_csm_two_cycle_frontier_episode(
+            record,
+            int_prefix="mitotic",
+            run_slug="mitotic-foliation",
+            run_mode="mitotic_foliation_observatory",
+            metadata_error_msg="Frontier R mitotic foliation metadata verification failed (fail-closed).",
+            default_option_id="opt_mitotic_2d_toroidal_hawking_sink",
+            selected_option_name="Mitotic 2D Surface Foliation, Toroidal Surgery (S^1 x S^1) & Hawking Sink",
+            default_rationale="Balanced 2D mitotic foliation (alpha=0.50), toroidal surgery (S^1 x S^1), and Hawking memory sink.",
+            signer_role="SOL-Decide Mitotic 2D Foliation & Toroidal Hawking Sink Court",
+            telemetry_agent_role="Mitotic_Foliation_Toroidal_Hawking_Synthesizer",
+            repair_kind="mitotic_2d_foliation_toroidal_hawking_surgery",
+            verification_attr="frontier_r_verification",
+            verified_flag_key="mitotic_foliation_verified",
+            verified_return_key="frontier_r_verified",
+            digest_attr="frontier_r_summary_digest",
+            dirichlet_energy=float(record.cycle1_audit.mass_conservation_residual),
+            coboundary_norm=float(record.cycle1_audit.pathway_phase_dissonance_rad),
+            causal_emergence_delta_ei=float(record.cycle1_pathway.hawking_radiated_energy),
+            pre_harmonic_norm=float(record.cycle0_audit.mass_conservation_residual),
+            post_harmonic_norm=float(record.cycle1_audit.mass_conservation_residual),
+            l2_projection_distance=float(
+                record.cycle0_audit.pathway_phase_dissonance_rad
+                - record.cycle1_audit.pathway_phase_dissonance_rad
+            ),
+            pre_stalk_fields={
+                "surface_fission_ratio_alpha": record.cycle0_audit.surface_fission_ratio_alpha,
+                "mass_conservation_residual": record.cycle0_audit.mass_conservation_residual,
+                "pathway_phase_dissonance_rad": record.cycle0_audit.pathway_phase_dissonance_rad,
+            },
+            post_stalk_base_fields={
+                "surface_fission_ratio_alpha": record.cycle1_audit.surface_fission_ratio_alpha,
+                "mass_conservation_residual": record.cycle1_audit.mass_conservation_residual,
+                "toroidal_genus_g": record.cycle1_audit.toroidal_genus_g,
+                "euler_characteristic_chi": record.cycle1_audit.euler_characteristic_chi,
+            },
         )
 
-        with self._conn:
-            self._conn.execute("DELETE FROM differential_shock_timeline WHERE run_id = ?", (run_id,))
-            self._conn.execute("DELETE FROM sol_edge_runtime_events WHERE run_id = ?", (run_id,))
-            self._conn.execute("DELETE FROM gemini_thought_signatures WHERE run_id = ?", (run_id,))
-            self._conn.execute("DELETE FROM cohomological_repair_records WHERE run_id = ?", (run_id,))
-            self._conn.execute("DELETE FROM governance_court_runs WHERE run_id = ?", (run_id,))
-
-            prev_run_digest = self._get_head_ledger_digest()
-            entry_digest = self.compute_ledger_entry_digest(
-                run_id=run_id,
-                packet_id=packet_id,
-                study_name=study_name,
-                run_mode=run_mode,
-                model_used=model_used,
-                interaction_id=interaction_id,
-                selected_option_id=selected_opt_id,
-                policy_status=policy_status,
-                final_state_digest=final_state_digest,
-                prior_quarantined_state_digest=prior_q_digest,
-                previous_run_digest=prev_run_digest,
-            )
-
-            self._conn.execute(
-                """
-                INSERT INTO governance_court_runs (
-                    run_id, packet_id, study_name, run_mode, model_used, interaction_id,
-                    thinking_level, selected_option_id, selected_option_name,
-                    policy_status, runtime_status, next_transition,
-                    pre_beta_1, post_beta_1, dirichlet_energy, coboundary_norm,
-                    kuramoto_order_r, causal_emergence_delta_ei,
-                    final_state_digest, prior_quarantined_state_digest,
-                    previous_run_digest, ledger_entry_digest,
-                    is_signed, signer_name, signer_role, proof_packet_json, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    run_id,
-                    packet_id,
-                    study_name,
-                    run_mode,
-                    model_used,
-                    interaction_id,
-                    t_level,
-                    selected_opt_id,
-                    selected_opt_name,
-                    policy_status,
-                    runtime_status,
-                    next_transition,
-                    int(record.cycle0_audit.effective_beta_1),
-                    int(record.cycle1_audit.effective_beta_1),
-                    float(abs(record.cycle1_audit.interlane_crosstalk_db)),
-                    0.0,
-                    1.0,
-                    float(record.cycle1_audit.quantum_regimes_passed),
-                    final_state_digest,
-                    prior_q_digest,
-                    prev_run_digest,
-                    entry_digest,
-                    0,
-                    None,
-                    "SOL-Decide Coprime STWM & Hierarchical Waveguide Carry Court",
-                    json.dumps(pkt, sort_keys=True),
-                    now_iso,
-                ),
-            )
-
-            self._insert_runtime_events(run_id, f"{selected_opt_id}:cycle0-quarantine", c0_events)
-            self._insert_runtime_events(run_id, f"{selected_opt_id}:cycle1-eligible", c1_events)
-
-            if telemetry is not None:
-                self._insert_telemetry_signatures(
-                    run_id, "STWM_Coprime_Waveguide_Carry_Synthesizer", telemetry
-                )
-
-            fs_ver = getattr(record, "frontier_s_verification", {}) or {}
-            fs_verified = bool(fs_ver.get("stwm_wavefront_verified", True))
-            fs_digest = str(
-                fs_ver.get("frontier_s_summary_digest")
-                or getattr(record, "frontier_s_summary_digest", "")
-            )
-
-            self._conn.execute(
-                """
-                INSERT INTO cohomological_repair_records (
-                    run_id, repair_kind, target_option_id,
-                    pre_beta_1, post_beta_1, pre_harmonic_norm, post_harmonic_norm,
-                    l2_projection_distance, quarantined_state_digest, cleared_state_digest,
-                    previous_interaction_id, repair_interaction_id,
-                    pre_stalk_json, post_stalk_json, rationale
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    run_id,
-                    "coprime_stwm_pml_prefix_carry_calibration",
-                    selected_opt_id,
-                    int(record.cycle0_audit.effective_beta_1),
-                    int(record.cycle1_audit.effective_beta_1),
-                    float(abs(record.cycle0_audit.interlane_crosstalk_db)),
-                    float(abs(record.cycle1_audit.interlane_crosstalk_db)),
-                    float(
-                        abs(record.cycle1_audit.interlane_crosstalk_db)
-                        - abs(record.cycle0_audit.interlane_crosstalk_db)
-                    ),
-                    prior_q_digest,
-                    final_state_digest,
-                    f"stwm-c0:{int_suffix}",
-                    interaction_id,
-                    json.dumps(
-                        {
-                            "interlane_crosstalk_db": record.cycle0_audit.interlane_crosstalk_db,
-                            "pdm_8bit_passed": record.cycle0_audit.pdm_8bit_passed,
-                            "prefix_carry_passed": record.cycle0_audit.prefix_carry_passed,
-                        }
-                    ),
-                    json.dumps(
-                        {
-                            "interlane_crosstalk_db": record.cycle1_audit.interlane_crosstalk_db,
-                            "pdm_8bit_passed": record.cycle1_audit.pdm_8bit_passed,
-                            "prefix_carry_passed": record.cycle1_audit.prefix_carry_passed,
-                            "quantum_regimes_passed": record.cycle1_audit.quantum_regimes_passed,
-                            "frontier_s_verified": fs_verified,
-                            "frontier_s_summary_digest": fs_digest,
-                        }
-                    ),
-                    rationale_txt,
-                ),
-            )
-
-            sig_count_row = self._conn.execute(
-                "SELECT COUNT(*) AS cnt FROM gemini_thought_signatures WHERE run_id = ?",
-                (run_id,),
-            ).fetchone()
-            thought_sig_count = int(sig_count_row["cnt"]) if sig_count_row else 0
-
-        return {
-            "run_id": run_id,
-            "packet_id": packet_id,
-            "run_mode": run_mode,
-            "policy_status": policy_status.lower(),
-            "previous_run_digest": prev_run_digest,
-            "ledger_entry_digest": entry_digest,
-            "final_state_digest": final_state_digest,
-            "prior_quarantined_state_digest": prior_q_digest,
-            "experiment_id": record.experiment_id,
-            "edge_event_count": len(c0_events) + len(c1_events),
-            "thought_signature_count": thought_sig_count,
-            "frontier_s_verified": fs_verified,
-            "frontier_s_summary_digest": fs_digest,
-        }
-
-    def record_rsi_compiler_episode(
-        self,
-        record: Any,
-    ) -> Dict[str, Any]:
-        """
-        Persists a Frontier T `RSICompilerEpisodeRecord` (Governed Recursive Self-Improvement,
-        Claim-to-Test Compiler & Waveguide Pass Admission/Replay) into:
-        - `governance_court_runs`
-        - `sol_edge_runtime_events` (4-event streams for Cycle 0 QUARANTINE and Cycle 1 ELIGIBLE)
-        - `gemini_thought_signatures`
-        - `cohomological_repair_records` (`repair_kind="governed_rc2_compiler_admission_and_pass_replay"`)
-        """
-        int_id = str(getattr(record, "interaction_id", f"rsi-{record.experiment_id}"))
-        int_suffix = re.sub(r"[-_.]{2,}", "-", re.sub(r"[^a-z0-9_.-]+", "-", int_id[-10:].lower())).strip("-_.") or "0"
-        run_id = f"run:rsi-compiler:{record.experiment_id}:{int_suffix}"[:128]
-        pkt = (
-            getattr(record, "candidate_packet", None)
-            or getattr(record, "sol_lens_packet", None)
-            or getattr(record, "proof_packet", {})
-        )
-        packet_id = str(pkt.get("packet_id", f"pkt:rsi-compiler:{int_suffix}"))
-        study_name = str(record.study_name)
-        run_mode = "rsi_compiler_observatory"
-        if not self._verify_continuum_frontier_metadata(run_mode, json.dumps(pkt, sort_keys=True)):
-            raise ValueError("Frontier T RSI compiler metadata verification failed (fail-closed).")
-        telemetry = getattr(record, "reasoning_telemetry", None)
-        model_used = str(getattr(telemetry, "model_used", "gemini-4-argon") or "gemini-4-argon")
-        interaction_id = int_id
-        t_level = str(getattr(telemetry, "thinking_level", "high") or "high")
-        selected_opt_id = str(
-            getattr(record, "selected_option_id", "opt_governed_rc2_compiler_admission_replay")
-        )
-        selected_opt_name = "Governed RSI Claim-to-Test Compiler & RC2 Pass Admission/Replay"
-        policy_status = str(record.cycle1_audit.policy_status)
-        runtime_status = "COMPLETED"
-        next_transition = "PROMOTE_IF_REVIEWED"
-        now_dt = datetime.now(timezone.utc).replace(microsecond=0)
-        now_iso = now_dt.isoformat()
-
-        c0_events, c0_replayed_digest = self._ensure_continuum_cycle_events(
-            run_id=run_id,
-            option_id=selected_opt_id,
-            cycle_label="cycle0",
-            audit_obj=record.cycle0_audit,
-            occurred_at=now_dt,
-        )
-        c1_events, c1_replayed_digest = self._ensure_continuum_cycle_events(
-            run_id=run_id,
-            option_id=selected_opt_id,
-            cycle_label="cycle1",
-            audit_obj=record.cycle1_audit,
-            occurred_at=now_dt,
-        )
-        prior_q_digest = c0_replayed_digest
-        final_state_digest = c1_replayed_digest
-
-        spec = getattr(record, "calibration_spec", None)
-        rationale_txt = str(
-            getattr(
-                spec,
-                "cohomological_rationale",
-                "Sandboxed RSI Claim-to-Test compilation, RC2 COST_MODEL_DEBUG admission, and 7-case trace replay.",
-            )
+    def record_stwm_wavefront_episode(self, record: Any) -> Dict[str, Any]:
+        """Persists a Frontier S `STWMWavefrontEpisodeRecord` via canonical Omega_CSM boundary kernel."""
+        return self._record_csm_two_cycle_frontier_episode(
+            record,
+            int_prefix="stwm",
+            run_slug="stwm-wavefront",
+            run_mode="stwm_wavefront_observatory",
+            metadata_error_msg="Frontier S STWM wavefront metadata verification failed (fail-closed).",
+            default_option_id="opt_coprime_stwm_hierarchical_waveguide_carry",
+            selected_option_name="Coprime Quadrature STWM, Hierarchical Carry Fabric & MHD-GRU-Jeans Bus",
+            default_rationale="Coprime quadrature PDM, Brent-Kung/Kogge-Stone waveguide prefix carry, and PML/ADI absorption.",
+            signer_role="SOL-Decide Coprime STWM & Hierarchical Waveguide Carry Court",
+            telemetry_agent_role="STWM_Coprime_Waveguide_Carry_Synthesizer",
+            repair_kind="coprime_stwm_pml_prefix_carry_calibration",
+            verification_attr="frontier_s_verification",
+            verified_flag_key="stwm_wavefront_verified",
+            verified_return_key="frontier_s_verified",
+            digest_attr="frontier_s_summary_digest",
+            dirichlet_energy=float(abs(record.cycle1_audit.interlane_crosstalk_db)),
+            coboundary_norm=0.0,
+            causal_emergence_delta_ei=float(record.cycle1_audit.quantum_regimes_passed),
+            pre_harmonic_norm=float(abs(record.cycle0_audit.interlane_crosstalk_db)),
+            post_harmonic_norm=float(abs(record.cycle1_audit.interlane_crosstalk_db)),
+            l2_projection_distance=float(
+                abs(record.cycle1_audit.interlane_crosstalk_db)
+                - abs(record.cycle0_audit.interlane_crosstalk_db)
+            ),
+            pre_stalk_fields={
+                "interlane_crosstalk_db": record.cycle0_audit.interlane_crosstalk_db,
+                "pdm_8bit_passed": record.cycle0_audit.pdm_8bit_passed,
+                "prefix_carry_passed": record.cycle0_audit.prefix_carry_passed,
+            },
+            post_stalk_base_fields={
+                "interlane_crosstalk_db": record.cycle1_audit.interlane_crosstalk_db,
+                "pdm_8bit_passed": record.cycle1_audit.pdm_8bit_passed,
+                "prefix_carry_passed": record.cycle1_audit.prefix_carry_passed,
+                "quantum_regimes_passed": record.cycle1_audit.quantum_regimes_passed,
+            },
         )
 
-        with self._conn:
-            self._conn.execute("DELETE FROM differential_shock_timeline WHERE run_id = ?", (run_id,))
-            self._conn.execute("DELETE FROM sol_edge_runtime_events WHERE run_id = ?", (run_id,))
-            self._conn.execute("DELETE FROM gemini_thought_signatures WHERE run_id = ?", (run_id,))
-            self._conn.execute("DELETE FROM cohomological_repair_records WHERE run_id = ?", (run_id,))
-            self._conn.execute("DELETE FROM governance_court_runs WHERE run_id = ?", (run_id,))
-
-            prev_run_digest = self._get_head_ledger_digest()
-            entry_digest = self.compute_ledger_entry_digest(
-                run_id=run_id,
-                packet_id=packet_id,
-                study_name=study_name,
-                run_mode=run_mode,
-                model_used=model_used,
-                interaction_id=interaction_id,
-                selected_option_id=selected_opt_id,
-                policy_status=policy_status,
-                final_state_digest=final_state_digest,
-                prior_quarantined_state_digest=prior_q_digest,
-                previous_run_digest=prev_run_digest,
-            )
-
-            self._conn.execute(
-                """
-                INSERT INTO governance_court_runs (
-                    run_id, packet_id, study_name, run_mode, model_used, interaction_id,
-                    thinking_level, selected_option_id, selected_option_name,
-                    policy_status, runtime_status, next_transition,
-                    pre_beta_1, post_beta_1, dirichlet_energy, coboundary_norm,
-                    kuramoto_order_r, causal_emergence_delta_ei,
-                    final_state_digest, prior_quarantined_state_digest,
-                    previous_run_digest, ledger_entry_digest,
-                    is_signed, signer_name, signer_role, proof_packet_json, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    run_id,
-                    packet_id,
-                    study_name,
-                    run_mode,
-                    model_used,
-                    interaction_id,
-                    t_level,
-                    selected_opt_id,
-                    selected_opt_name,
-                    policy_status,
-                    runtime_status,
-                    next_transition,
-                    int(record.cycle0_audit.effective_beta_1),
-                    int(record.cycle1_audit.effective_beta_1),
-                    float(record.cycle1_audit.admitted_passes_count),
-                    0.0,
-                    1.0,
-                    float(record.cycle1_audit.replay_verified_cases),
-                    final_state_digest,
-                    prior_q_digest,
-                    prev_run_digest,
-                    entry_digest,
-                    0,
-                    None,
-                    "SOL-Decide Governed RSI & Waveguide Compiler Admission Court",
-                    json.dumps(pkt, sort_keys=True),
-                    now_iso,
-                ),
-            )
-
-            self._insert_runtime_events(run_id, f"{selected_opt_id}:cycle0-quarantine", c0_events)
-            self._insert_runtime_events(run_id, f"{selected_opt_id}:cycle1-eligible", c1_events)
-
-            if telemetry is not None:
-                self._insert_telemetry_signatures(
-                    run_id, "RSI_Claim_Compiler_And_Pass_Admission_Synthesizer", telemetry
-                )
-
-            ft_ver = getattr(record, "frontier_t_verification", {}) or {}
-            ft_verified = bool(ft_ver.get("rsi_compiler_verified", True))
-            ft_digest = str(
-                ft_ver.get("frontier_t_summary_digest")
-                or getattr(record, "frontier_t_summary_digest", "")
-            )
-
-            self._conn.execute(
-                """
-                INSERT INTO cohomological_repair_records (
-                    run_id, repair_kind, target_option_id,
-                    pre_beta_1, post_beta_1, pre_harmonic_norm, post_harmonic_norm,
-                    l2_projection_distance, quarantined_state_digest, cleared_state_digest,
-                    previous_interaction_id, repair_interaction_id,
-                    pre_stalk_json, post_stalk_json, rationale
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    run_id,
-                    "governed_rc2_compiler_admission_and_pass_replay",
-                    selected_opt_id,
-                    int(record.cycle0_audit.effective_beta_1),
-                    int(record.cycle1_audit.effective_beta_1),
-                    float(record.cycle0_audit.admitted_passes_count),
-                    float(record.cycle1_audit.admitted_passes_count),
-                    float(record.cycle1_audit.replay_verified_cases),
-                    prior_q_digest,
-                    final_state_digest,
-                    f"rsi-c0:{int_suffix}",
-                    interaction_id,
-                    json.dumps(
-                        {
-                            "admitted_passes_count": record.cycle0_audit.admitted_passes_count,
-                            "replay_verified_cases": record.cycle0_audit.replay_verified_cases,
-                            "effective_beta_1": record.cycle0_audit.effective_beta_1,
-                        }
-                    ),
-                    json.dumps(
-                        {
-                            "admitted_passes_count": record.cycle1_audit.admitted_passes_count,
-                            "replay_verified_cases": record.cycle1_audit.replay_verified_cases,
-                            "production_mutation_allowed": record.cycle1_audit.production_mutation_allowed,
-                            "frontier_t_verified": ft_verified,
-                            "frontier_t_summary_digest": ft_digest,
-                        }
-                    ),
-                    rationale_txt,
-                ),
-            )
-
-            sig_count_row = self._conn.execute(
-                "SELECT COUNT(*) AS cnt FROM gemini_thought_signatures WHERE run_id = ?",
-                (run_id,),
-            ).fetchone()
-            thought_sig_count = int(sig_count_row["cnt"]) if sig_count_row else 0
-
-        return {
-            "run_id": run_id,
-            "packet_id": packet_id,
-            "run_mode": run_mode,
-            "policy_status": policy_status.lower(),
-            "previous_run_digest": prev_run_digest,
-            "ledger_entry_digest": entry_digest,
-            "final_state_digest": final_state_digest,
-            "prior_quarantined_state_digest": prior_q_digest,
-            "experiment_id": record.experiment_id,
-            "edge_event_count": len(c0_events) + len(c1_events),
-            "thought_signature_count": thought_sig_count,
-            "frontier_t_verified": ft_verified,
-            "frontier_t_summary_digest": ft_digest,
-        }
-
-    def record_hcam_shard_episode(
-        self,
-        record: Any,
-    ) -> Dict[str, Any]:
-        """
-        Persists a Frontier U `HCAMShardEpisodeRecord` (Banked HCAM Associative Memory,
-        Cross-Shard Geodesic Consensus & Live Topology Migration / GC) into:
-        - `governance_court_runs`
-        - `sol_edge_runtime_events` (4-event streams for Cycle 0 QUARANTINE and Cycle 1 ELIGIBLE)
-        - `gemini_thought_signatures`
-        - `cohomological_repair_records` (`repair_kind="banked_hcam_4shard_consensus_and_reachability_gc"`)
-        """
-        int_id = str(getattr(record, "interaction_id", f"hcam-{record.experiment_id}"))
-        int_suffix = re.sub(r"[-_.]{2,}", "-", re.sub(r"[^a-z0-9_.-]+", "-", int_id[-10:].lower())).strip("-_.") or "0"
-        run_id = f"run:hcam-shard:{record.experiment_id}:{int_suffix}"[:128]
-        pkt = (
-            getattr(record, "candidate_packet", None)
-            or getattr(record, "sol_lens_packet", None)
-            or getattr(record, "proof_packet", {})
-        )
-        packet_id = str(pkt.get("packet_id", f"pkt:hcam-shard:{int_suffix}"))
-        study_name = str(record.study_name)
-        run_mode = "hcam_shard_consensus_observatory"
-        if not self._verify_continuum_frontier_metadata(run_mode, json.dumps(pkt, sort_keys=True)):
-            raise ValueError("Frontier U HCAM shard consensus metadata verification failed (fail-closed).")
-        telemetry = getattr(record, "reasoning_telemetry", None)
-        model_used = str(getattr(telemetry, "model_used", "gemini-4-argon") or "gemini-4-argon")
-        interaction_id = int_id
-        t_level = str(getattr(telemetry, "thinking_level", "high") or "high")
-        selected_opt_id = str(
-            getattr(record, "selected_option_id", "opt_banked_hcam_4shard_quorum_gc")
-        )
-        selected_opt_name = "Banked HCAM Associative Recall, 4-Shard Quorum Consensus & Reachability GC"
-        policy_status = str(record.cycle1_audit.policy_status)
-        runtime_status = "COMPLETED"
-        next_transition = "PROMOTE_IF_REVIEWED"
-        now_dt = datetime.now(timezone.utc).replace(microsecond=0)
-        now_iso = now_dt.isoformat()
-
-        c0_events, c0_replayed_digest = self._ensure_continuum_cycle_events(
-            run_id=run_id,
-            option_id=selected_opt_id,
-            cycle_label="cycle0",
-            audit_obj=record.cycle0_audit,
-            occurred_at=now_dt,
-        )
-        c1_events, c1_replayed_digest = self._ensure_continuum_cycle_events(
-            run_id=run_id,
-            option_id=selected_opt_id,
-            cycle_label="cycle1",
-            audit_obj=record.cycle1_audit,
-            occurred_at=now_dt,
-        )
-        prior_q_digest = c0_replayed_digest
-        final_state_digest = c1_replayed_digest
-
-        spec = getattr(record, "calibration_spec", None)
-        rationale_txt = str(
-            getattr(
-                spec,
-                "cohomological_rationale",
-                "Banked 32b/64b HCAM reduction trees, 4-shard quorum consensus, shadow topology migration, and root-preserving GC.",
-            )
+    def record_rsi_compiler_episode(self, record: Any) -> Dict[str, Any]:
+        """Persists a Frontier T `RSICompilerEpisodeRecord` via canonical Omega_CSM boundary kernel."""
+        return self._record_csm_two_cycle_frontier_episode(
+            record,
+            int_prefix="rsi",
+            run_slug="rsi-compiler",
+            run_mode="rsi_compiler_observatory",
+            metadata_error_msg="Frontier T RSI compiler metadata verification failed (fail-closed).",
+            default_option_id="opt_governed_rc2_compiler_admission_replay",
+            selected_option_name="Governed RSI Claim-to-Test Compiler & RC2 Pass Admission/Replay",
+            default_rationale="Sandboxed RSI Claim-to-Test compilation, RC2 COST_MODEL_DEBUG admission, and 7-case trace replay.",
+            signer_role="SOL-Decide Governed RSI & Waveguide Compiler Admission Court",
+            telemetry_agent_role="RSI_Claim_Compiler_And_Pass_Admission_Synthesizer",
+            repair_kind="governed_rc2_compiler_admission_and_pass_replay",
+            verification_attr="frontier_t_verification",
+            verified_flag_key="rsi_compiler_verified",
+            verified_return_key="frontier_t_verified",
+            digest_attr="frontier_t_summary_digest",
+            dirichlet_energy=float(record.cycle1_audit.admitted_passes_count),
+            coboundary_norm=0.0,
+            causal_emergence_delta_ei=float(record.cycle1_audit.replay_verified_cases),
+            pre_harmonic_norm=float(record.cycle0_audit.admitted_passes_count),
+            post_harmonic_norm=float(record.cycle1_audit.admitted_passes_count),
+            l2_projection_distance=float(record.cycle1_audit.replay_verified_cases),
+            pre_stalk_fields={
+                "admitted_passes_count": record.cycle0_audit.admitted_passes_count,
+                "replay_verified_cases": record.cycle0_audit.replay_verified_cases,
+                "effective_beta_1": record.cycle0_audit.effective_beta_1,
+            },
+            post_stalk_base_fields={
+                "admitted_passes_count": record.cycle1_audit.admitted_passes_count,
+                "replay_verified_cases": record.cycle1_audit.replay_verified_cases,
+                "production_mutation_allowed": record.cycle1_audit.production_mutation_allowed,
+            },
         )
 
-        with self._conn:
-            self._conn.execute("DELETE FROM differential_shock_timeline WHERE run_id = ?", (run_id,))
-            self._conn.execute("DELETE FROM sol_edge_runtime_events WHERE run_id = ?", (run_id,))
-            self._conn.execute("DELETE FROM gemini_thought_signatures WHERE run_id = ?", (run_id,))
-            self._conn.execute("DELETE FROM cohomological_repair_records WHERE run_id = ?", (run_id,))
-            self._conn.execute("DELETE FROM governance_court_runs WHERE run_id = ?", (run_id,))
-
-            prev_run_digest = self._get_head_ledger_digest()
-            entry_digest = self.compute_ledger_entry_digest(
-                run_id=run_id,
-                packet_id=packet_id,
-                study_name=study_name,
-                run_mode=run_mode,
-                model_used=model_used,
-                interaction_id=interaction_id,
-                selected_option_id=selected_opt_id,
-                policy_status=policy_status,
-                final_state_digest=final_state_digest,
-                prior_quarantined_state_digest=prior_q_digest,
-                previous_run_digest=prev_run_digest,
-            )
-
-            self._conn.execute(
-                """
-                INSERT INTO governance_court_runs (
-                    run_id, packet_id, study_name, run_mode, model_used, interaction_id,
-                    thinking_level, selected_option_id, selected_option_name,
-                    policy_status, runtime_status, next_transition,
-                    pre_beta_1, post_beta_1, dirichlet_energy, coboundary_norm,
-                    kuramoto_order_r, causal_emergence_delta_ei,
-                    final_state_digest, prior_quarantined_state_digest,
-                    previous_run_digest, ledger_entry_digest,
-                    is_signed, signer_name, signer_role, proof_packet_json, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    run_id,
-                    packet_id,
-                    study_name,
-                    run_mode,
-                    model_used,
-                    interaction_id,
-                    t_level,
-                    selected_opt_id,
-                    selected_opt_name,
-                    policy_status,
-                    runtime_status,
-                    next_transition,
-                    int(record.cycle0_audit.effective_beta_1),
-                    int(record.cycle1_audit.effective_beta_1),
-                    float(record.cycle1_audit.local_quorum_shards),
-                    0.0,
-                    1.0,
-                    float(record.cycle1_audit.orphan_nodes_reclaimed),
-                    final_state_digest,
-                    prior_q_digest,
-                    prev_run_digest,
-                    entry_digest,
-                    0,
-                    None,
-                    "SOL-Decide HCAM & Cross-Shard Consensus Governance Court",
-                    json.dumps(pkt, sort_keys=True),
-                    now_iso,
-                ),
-            )
-
-            self._insert_runtime_events(run_id, f"{selected_opt_id}:cycle0-quarantine", c0_events)
-            self._insert_runtime_events(run_id, f"{selected_opt_id}:cycle1-eligible", c1_events)
-
-            if telemetry is not None:
-                self._insert_telemetry_signatures(
-                    run_id, "HCAM_Cross_Shard_Consensus_And_GC_Synthesizer", telemetry
-                )
-
-            fu_ver = getattr(record, "frontier_u_verification", {}) or {}
-            fu_verified = bool(fu_ver.get("hcam_shard_verified", True))
-            fu_digest = str(
-                fu_ver.get("frontier_u_summary_digest")
-                or getattr(record, "frontier_u_summary_digest", "")
-            )
-
-            self._conn.execute(
-                """
-                INSERT INTO cohomological_repair_records (
-                    run_id, repair_kind, target_option_id,
-                    pre_beta_1, post_beta_1, pre_harmonic_norm, post_harmonic_norm,
-                    l2_projection_distance, quarantined_state_digest, cleared_state_digest,
-                    previous_interaction_id, repair_interaction_id,
-                    pre_stalk_json, post_stalk_json, rationale
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    run_id,
-                    "banked_hcam_4shard_consensus_and_reachability_gc",
-                    selected_opt_id,
-                    int(record.cycle0_audit.effective_beta_1),
-                    int(record.cycle1_audit.effective_beta_1),
-                    float(record.cycle0_audit.local_quorum_shards),
-                    float(record.cycle1_audit.local_quorum_shards),
-                    float(record.cycle1_audit.orphan_nodes_reclaimed),
-                    prior_q_digest,
-                    final_state_digest,
-                    f"hcam-c0:{int_suffix}",
-                    interaction_id,
-                    json.dumps(
-                        {
-                            "local_quorum_shards": record.cycle0_audit.local_quorum_shards,
-                            "global_quorum_met": record.cycle0_audit.global_quorum_met,
-                            "orphan_nodes_reclaimed": record.cycle0_audit.orphan_nodes_reclaimed,
-                        }
-                    ),
-                    json.dumps(
-                        {
-                            "local_quorum_shards": record.cycle1_audit.local_quorum_shards,
-                            "global_quorum_met": record.cycle1_audit.global_quorum_met,
-                            "orphan_nodes_reclaimed": record.cycle1_audit.orphan_nodes_reclaimed,
-                            "frontier_u_verified": fu_verified,
-                            "frontier_u_summary_digest": fu_digest,
-                        }
-                    ),
-                    rationale_txt,
-                ),
-            )
-
-            sig_count_row = self._conn.execute(
-                "SELECT COUNT(*) AS cnt FROM gemini_thought_signatures WHERE run_id = ?",
-                (run_id,),
-            ).fetchone()
-            thought_sig_count = int(sig_count_row["cnt"]) if sig_count_row else 0
-
-        return {
-            "run_id": run_id,
-            "packet_id": packet_id,
-            "run_mode": run_mode,
-            "policy_status": policy_status.lower(),
-            "previous_run_digest": prev_run_digest,
-            "ledger_entry_digest": entry_digest,
-            "final_state_digest": final_state_digest,
-            "prior_quarantined_state_digest": prior_q_digest,
-            "experiment_id": record.experiment_id,
-            "edge_event_count": len(c0_events) + len(c1_events),
-            "thought_signature_count": thought_sig_count,
-            "frontier_u_verified": fu_verified,
-            "frontier_u_summary_digest": fu_digest,
-        }
-
-    def record_waveguide_simd_episode(
-        self,
-        record: Any,
-    ) -> Dict[str, Any]:
-        """
-        Persists a Frontier V `WaveguideSIMDEpisodeRecord` (Waveguide Arithmetic Pipeline,
-        Predicated Branch Diamonds, Scoreboard Hazard Scheduler & Sovereign SIMD Multicore Assembly) into:
-        - `governance_court_runs`
-        - `sol_edge_runtime_events` (4-event streams for Cycle 0 QUARANTINE and Cycle 1 ELIGIBLE)
-        - `gemini_thought_signatures`
-        - `cohomological_repair_records` (`repair_kind="waveguide_predicated_scoreboard_and_4core_simd_calibration"`)
-        """
-        int_id = str(getattr(record, "interaction_id", f"wgsimd-{record.experiment_id}"))
-        int_suffix = re.sub(r"[-_.]{2,}", "-", re.sub(r"[^a-z0-9_.-]+", "-", int_id[-10:].lower())).strip("-_.") or "0"
-        run_id = f"run:waveguide-simd:{record.experiment_id}:{int_suffix}"[:128]
-        pkt = (
-            getattr(record, "candidate_packet", None)
-            or getattr(record, "sol_lens_packet", None)
-            or getattr(record, "proof_packet", {})
-        )
-        packet_id = str(pkt.get("packet_id", f"pkt:waveguide-simd:{int_suffix}"))
-        study_name = str(record.study_name)
-        run_mode = "waveguide_simd_pipeline_observatory"
-        if not self._verify_continuum_frontier_metadata(run_mode, json.dumps(pkt, sort_keys=True)):
-            raise ValueError("Frontier V Waveguide SIMD pipeline metadata verification failed (fail-closed).")
-        telemetry = getattr(record, "reasoning_telemetry", None)
-        model_used = str(getattr(telemetry, "model_used", "gemini-4-argon") or "gemini-4-argon")
-        interaction_id = int_id
-        t_level = str(getattr(telemetry, "thinking_level", "high") or "high")
-        selected_opt_id = str(
-            getattr(record, "selected_option_id", "opt_waveguide_predicated_scoreboard_4core_simd")
-        )
-        selected_opt_name = "Waveguide Arithmetic, Predicated Branch Diamonds, Scoreboard & 4-Core SIMD"
-        policy_status = str(record.cycle1_audit.policy_status)
-        runtime_status = "COMPLETED"
-        next_transition = "PROMOTE_IF_REVIEWED"
-        now_dt = datetime.now(timezone.utc).replace(microsecond=0)
-        now_iso = now_dt.isoformat()
-
-        c0_events, c0_replayed_digest = self._ensure_continuum_cycle_events(
-            run_id=run_id,
-            option_id=selected_opt_id,
-            cycle_label="cycle0",
-            audit_obj=record.cycle0_audit,
-            occurred_at=now_dt,
-        )
-        c1_events, c1_replayed_digest = self._ensure_continuum_cycle_events(
-            run_id=run_id,
-            option_id=selected_opt_id,
-            cycle_label="cycle1",
-            audit_obj=record.cycle1_audit,
-            occurred_at=now_dt,
-        )
-        prior_q_digest = c0_replayed_digest
-        final_state_digest = c1_replayed_digest
-
-        spec = getattr(record, "calibration_spec", None)
-        rationale_txt = str(
-            getattr(
-                spec,
-                "cohomological_rationale",
-                "Speculative 32b/64b ADD/SUB with prefix-carry, flag-safe branch-diamond predication, alias-barriered scoreboard, and 4-core 64-bit SIMD.",
-            )
+    def record_hcam_shard_episode(self, record: Any) -> Dict[str, Any]:
+        """Persists a Frontier U `HCAMShardEpisodeRecord` via canonical Omega_CSM boundary kernel."""
+        return self._record_csm_two_cycle_frontier_episode(
+            record,
+            int_prefix="hcam",
+            run_slug="hcam-shard",
+            run_mode="hcam_shard_consensus_observatory",
+            metadata_error_msg="Frontier U HCAM shard consensus metadata verification failed (fail-closed).",
+            default_option_id="opt_banked_hcam_4shard_quorum_gc",
+            selected_option_name="Banked HCAM Associative Recall, 4-Shard Quorum Consensus & Reachability GC",
+            default_rationale="Banked 32b/64b HCAM reduction trees, 4-shard quorum consensus, shadow topology migration, and root-preserving GC.",
+            signer_role="SOL-Decide HCAM & Cross-Shard Consensus Governance Court",
+            telemetry_agent_role="HCAM_Cross_Shard_Consensus_And_GC_Synthesizer",
+            repair_kind="banked_hcam_4shard_consensus_and_reachability_gc",
+            verification_attr="frontier_u_verification",
+            verified_flag_key="hcam_shard_verified",
+            verified_return_key="frontier_u_verified",
+            digest_attr="frontier_u_summary_digest",
+            dirichlet_energy=float(record.cycle1_audit.local_quorum_shards),
+            coboundary_norm=0.0,
+            causal_emergence_delta_ei=float(record.cycle1_audit.orphan_nodes_reclaimed),
+            pre_harmonic_norm=float(record.cycle0_audit.local_quorum_shards),
+            post_harmonic_norm=float(record.cycle1_audit.local_quorum_shards),
+            l2_projection_distance=float(record.cycle1_audit.orphan_nodes_reclaimed),
+            pre_stalk_fields={
+                "local_quorum_shards": record.cycle0_audit.local_quorum_shards,
+                "global_quorum_met": record.cycle0_audit.global_quorum_met,
+                "orphan_nodes_reclaimed": record.cycle0_audit.orphan_nodes_reclaimed,
+            },
+            post_stalk_base_fields={
+                "local_quorum_shards": record.cycle1_audit.local_quorum_shards,
+                "global_quorum_met": record.cycle1_audit.global_quorum_met,
+                "orphan_nodes_reclaimed": record.cycle1_audit.orphan_nodes_reclaimed,
+            },
         )
 
-        with self._conn:
-            self._conn.execute("DELETE FROM differential_shock_timeline WHERE run_id = ?", (run_id,))
-            self._conn.execute("DELETE FROM sol_edge_runtime_events WHERE run_id = ?", (run_id,))
-            self._conn.execute("DELETE FROM gemini_thought_signatures WHERE run_id = ?", (run_id,))
-            self._conn.execute("DELETE FROM cohomological_repair_records WHERE run_id = ?", (run_id,))
-            self._conn.execute("DELETE FROM governance_court_runs WHERE run_id = ?", (run_id,))
-
-            prev_run_digest = self._get_head_ledger_digest()
-            entry_digest = self.compute_ledger_entry_digest(
-                run_id=run_id,
-                packet_id=packet_id,
-                study_name=study_name,
-                run_mode=run_mode,
-                model_used=model_used,
-                interaction_id=interaction_id,
-                selected_option_id=selected_opt_id,
-                policy_status=policy_status,
-                final_state_digest=final_state_digest,
-                prior_quarantined_state_digest=prior_q_digest,
-                previous_run_digest=prev_run_digest,
-            )
-
-            self._conn.execute(
-                """
-                INSERT INTO governance_court_runs (
-                    run_id, packet_id, study_name, run_mode, model_used, interaction_id,
-                    thinking_level, selected_option_id, selected_option_name,
-                    policy_status, runtime_status, next_transition,
-                    pre_beta_1, post_beta_1, dirichlet_energy, coboundary_norm,
-                    kuramoto_order_r, causal_emergence_delta_ei,
-                    final_state_digest, prior_quarantined_state_digest,
-                    previous_run_digest, ledger_entry_digest,
-                    is_signed, signer_name, signer_role, proof_packet_json, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    run_id,
-                    packet_id,
-                    study_name,
-                    run_mode,
-                    model_used,
-                    interaction_id,
-                    t_level,
-                    selected_opt_id,
-                    selected_opt_name,
-                    policy_status,
-                    runtime_status,
-                    next_transition,
-                    int(record.cycle0_audit.effective_beta_1),
-                    int(record.cycle1_audit.effective_beta_1),
-                    float(record.cycle1_audit.assembled_core_count),
-                    0.0,
-                    1.0,
-                    float(record.cycle1_audit.fault_matrix_passed_cases),
-                    final_state_digest,
-                    prior_q_digest,
-                    prev_run_digest,
-                    entry_digest,
-                    0,
-                    None,
-                    "SOL-Decide Waveguide SIMD & Hazard Scoreboard Governance Court",
-                    json.dumps(pkt, sort_keys=True),
-                    now_iso,
-                ),
-            )
-
-            self._insert_runtime_events(run_id, f"{selected_opt_id}:cycle0-quarantine", c0_events)
-            self._insert_runtime_events(run_id, f"{selected_opt_id}:cycle1-eligible", c1_events)
-
-            if telemetry is not None:
-                self._insert_telemetry_signatures(
-                    run_id, "Waveguide_Predicated_Scoreboard_And_SIMD_Synthesizer", telemetry
-                )
-
-            fv_ver = getattr(record, "frontier_v_verification", {}) or {}
-            fv_verified = bool(fv_ver.get("waveguide_simd_verified", True))
-            fv_digest = str(
-                fv_ver.get("frontier_v_summary_digest")
-                or getattr(record, "frontier_v_summary_digest", "")
-            )
-
-            self._conn.execute(
-                """
-                INSERT INTO cohomological_repair_records (
-                    run_id, repair_kind, target_option_id,
-                    pre_beta_1, post_beta_1, pre_harmonic_norm, post_harmonic_norm,
-                    l2_projection_distance, quarantined_state_digest, cleared_state_digest,
-                    previous_interaction_id, repair_interaction_id,
-                    pre_stalk_json, post_stalk_json, rationale
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    run_id,
-                    "waveguide_predicated_scoreboard_and_4core_simd_calibration",
-                    selected_opt_id,
-                    int(record.cycle0_audit.effective_beta_1),
-                    int(record.cycle1_audit.effective_beta_1),
-                    float(record.cycle0_audit.fault_matrix_passed_cases),
-                    float(record.cycle1_audit.fault_matrix_passed_cases),
-                    float(record.cycle1_audit.assembled_core_count),
-                    prior_q_digest,
-                    final_state_digest,
-                    f"wgsimd-c0:{int_suffix}",
-                    interaction_id,
-                    json.dumps(
-                        {
-                            "schedule_serial_equivalent": record.cycle0_audit.schedule_serial_equivalent,
-                            "fault_matrix_passed_cases": record.cycle0_audit.fault_matrix_passed_cases,
-                            "assembled_core_count": record.cycle0_audit.assembled_core_count,
-                        }
-                    ),
-                    json.dumps(
-                        {
-                            "schedule_serial_equivalent": record.cycle1_audit.schedule_serial_equivalent,
-                            "fault_matrix_passed_cases": record.cycle1_audit.fault_matrix_passed_cases,
-                            "assembled_core_count": record.cycle1_audit.assembled_core_count,
-                            "frontier_v_verified": fv_verified,
-                            "frontier_v_summary_digest": fv_digest,
-                        }
-                    ),
-                    rationale_txt,
-                ),
-            )
-
-            sig_count_row = self._conn.execute(
-                "SELECT COUNT(*) AS cnt FROM gemini_thought_signatures WHERE run_id = ?",
-                (run_id,),
-            ).fetchone()
-            thought_sig_count = int(sig_count_row["cnt"]) if sig_count_row else 0
-
-        return {
-            "run_id": run_id,
-            "packet_id": packet_id,
-            "run_mode": run_mode,
-            "policy_status": policy_status.lower(),
-            "previous_run_digest": prev_run_digest,
-            "ledger_entry_digest": entry_digest,
-            "final_state_digest": final_state_digest,
-            "prior_quarantined_state_digest": prior_q_digest,
-            "experiment_id": record.experiment_id,
-            "edge_event_count": len(c0_events) + len(c1_events),
-            "thought_signature_count": thought_sig_count,
-            "frontier_v_verified": fv_verified,
-            "frontier_v_summary_digest": fv_digest,
-        }
-
-    def record_burnin_attestation_episode(
-        self,
-        record: Any,
-    ) -> Dict[str, Any]:
-        """
-        Persists a Frontier W `BurnInAttestationEpisodeRecord` (Sovereign Burn-In Runtime,
-        Long-Horizon Stability Ledger & Attested Distribution Package Archive / Offline Verification Kit) into:
-        - `governance_court_runs`
-        - `sol_edge_runtime_events` (4-event streams for Cycle 0 QUARANTINE and Cycle 1 ELIGIBLE)
-        - `gemini_thought_signatures`
-        - `cohomological_repair_records` (`repair_kind="sovereign_burnin_stability_ledger_and_offline_attestation"`)
-        """
-        int_id = str(getattr(record, "interaction_id", f"burnin-{record.experiment_id}"))
-        int_suffix = re.sub(r"[-_.]{2,}", "-", re.sub(r"[^a-z0-9_.-]+", "-", int_id[-10:].lower())).strip("-_.") or "0"
-        run_id = f"run:burnin-attestation:{record.experiment_id}:{int_suffix}"[:128]
-        pkt = (
-            getattr(record, "candidate_packet", None)
-            or getattr(record, "sol_lens_packet", None)
-            or getattr(record, "proof_packet", {})
-        )
-        packet_id = str(pkt.get("packet_id", f"pkt:burnin-attestation:{int_suffix}"))
-        study_name = str(record.study_name)
-        run_mode = "burnin_attestation_observatory"
-        if not self._verify_continuum_frontier_metadata(run_mode, json.dumps(pkt, sort_keys=True)):
-            raise ValueError("Frontier W Burn-In attestation metadata verification failed (fail-closed).")
-        telemetry = getattr(record, "reasoning_telemetry", None)
-        model_used = str(getattr(telemetry, "model_used", "gemini-4-argon") or "gemini-4-argon")
-        interaction_id = int_id
-        t_level = str(getattr(telemetry, "thinking_level", "high") or "high")
-        selected_opt_id = str(
-            getattr(record, "selected_option_id", "opt_sovereign_burnin_stability_ledger_offline_kit")
-        )
-        selected_opt_name = "Sovereign Burn-In Runtime, Stability Ledger & Offline Package Attestation"
-        policy_status = str(record.cycle1_audit.policy_status)
-        runtime_status = "COMPLETED"
-        next_transition = "PROMOTE_IF_REVIEWED"
-        now_dt = datetime.now(timezone.utc).replace(microsecond=0)
-        now_iso = now_dt.isoformat()
-
-        c0_events, c0_replayed_digest = self._ensure_continuum_cycle_events(
-            run_id=run_id,
-            option_id=selected_opt_id,
-            cycle_label="cycle0",
-            audit_obj=record.cycle0_audit,
-            occurred_at=now_dt,
-        )
-        c1_events, c1_replayed_digest = self._ensure_continuum_cycle_events(
-            run_id=run_id,
-            option_id=selected_opt_id,
-            cycle_label="cycle1",
-            audit_obj=record.cycle1_audit,
-            occurred_at=now_dt,
-        )
-        prior_q_digest = c0_replayed_digest
-        final_state_digest = c1_replayed_digest
-
-        spec = getattr(record, "calibration_spec", None)
-        rationale_txt = str(
-            getattr(
-                spec,
-                "cohomological_rationale",
-                "6-cycle bounded shadow burn-in, SHA-256 StabilityLedger hash chain, local archive digest attestation, and 7-step offline kit.",
-            )
+    def record_waveguide_simd_episode(self, record: Any) -> Dict[str, Any]:
+        """Persists a Frontier V `WaveguideSIMDEpisodeRecord` via canonical Omega_CSM boundary kernel."""
+        return self._record_csm_two_cycle_frontier_episode(
+            record,
+            int_prefix="wgsimd",
+            run_slug="waveguide-simd",
+            run_mode="waveguide_simd_pipeline_observatory",
+            metadata_error_msg="Frontier V Waveguide SIMD pipeline metadata verification failed (fail-closed).",
+            default_option_id="opt_waveguide_predicated_scoreboard_4core_simd",
+            selected_option_name="Waveguide Arithmetic, Predicated Branch Diamonds, Scoreboard & 4-Core SIMD",
+            default_rationale="Speculative 32b/64b ADD/SUB with prefix-carry, flag-safe branch-diamond predication, alias-barriered scoreboard, and 4-core 64-bit SIMD.",
+            signer_role="SOL-Decide Waveguide SIMD & Hazard Scoreboard Governance Court",
+            telemetry_agent_role="Waveguide_Predicated_Scoreboard_And_SIMD_Synthesizer",
+            repair_kind="waveguide_predicated_scoreboard_and_4core_simd_calibration",
+            verification_attr="frontier_v_verification",
+            verified_flag_key="waveguide_simd_verified",
+            verified_return_key="frontier_v_verified",
+            digest_attr="frontier_v_summary_digest",
+            dirichlet_energy=float(record.cycle1_audit.assembled_core_count),
+            coboundary_norm=0.0,
+            causal_emergence_delta_ei=float(record.cycle1_audit.fault_matrix_passed_cases),
+            pre_harmonic_norm=float(record.cycle0_audit.fault_matrix_passed_cases),
+            post_harmonic_norm=float(record.cycle1_audit.fault_matrix_passed_cases),
+            l2_projection_distance=float(record.cycle1_audit.assembled_core_count),
+            pre_stalk_fields={
+                "schedule_serial_equivalent": record.cycle0_audit.schedule_serial_equivalent,
+                "fault_matrix_passed_cases": record.cycle0_audit.fault_matrix_passed_cases,
+                "assembled_core_count": record.cycle0_audit.assembled_core_count,
+            },
+            post_stalk_base_fields={
+                "schedule_serial_equivalent": record.cycle1_audit.schedule_serial_equivalent,
+                "fault_matrix_passed_cases": record.cycle1_audit.fault_matrix_passed_cases,
+                "assembled_core_count": record.cycle1_audit.assembled_core_count,
+            },
         )
 
-        with self._conn:
-            self._conn.execute("DELETE FROM differential_shock_timeline WHERE run_id = ?", (run_id,))
-            self._conn.execute("DELETE FROM sol_edge_runtime_events WHERE run_id = ?", (run_id,))
-            self._conn.execute("DELETE FROM gemini_thought_signatures WHERE run_id = ?", (run_id,))
-            self._conn.execute("DELETE FROM cohomological_repair_records WHERE run_id = ?", (run_id,))
-            self._conn.execute("DELETE FROM governance_court_runs WHERE run_id = ?", (run_id,))
-
-            prev_run_digest = self._get_head_ledger_digest()
-            entry_digest = self.compute_ledger_entry_digest(
-                run_id=run_id,
-                packet_id=packet_id,
-                study_name=study_name,
-                run_mode=run_mode,
-                model_used=model_used,
-                interaction_id=interaction_id,
-                selected_option_id=selected_opt_id,
-                policy_status=policy_status,
-                final_state_digest=final_state_digest,
-                prior_quarantined_state_digest=prior_q_digest,
-                previous_run_digest=prev_run_digest,
-            )
-
-            self._conn.execute(
-                """
-                INSERT INTO governance_court_runs (
-                    run_id, packet_id, study_name, run_mode, model_used, interaction_id,
-                    thinking_level, selected_option_id, selected_option_name,
-                    policy_status, runtime_status, next_transition,
-                    pre_beta_1, post_beta_1, dirichlet_energy, coboundary_norm,
-                    kuramoto_order_r, causal_emergence_delta_ei,
-                    final_state_digest, prior_quarantined_state_digest,
-                    previous_run_digest, ledger_entry_digest,
-                    is_signed, signer_name, signer_role, proof_packet_json, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    run_id,
-                    packet_id,
-                    study_name,
-                    run_mode,
-                    model_used,
-                    interaction_id,
-                    t_level,
-                    selected_opt_id,
-                    selected_opt_name,
-                    policy_status,
-                    runtime_status,
-                    next_transition,
-                    int(record.cycle0_audit.effective_beta_1),
-                    int(record.cycle1_audit.effective_beta_1),
-                    float(record.cycle1_audit.cycles_executed),
-                    0.0,
-                    1.0,
-                    float(record.cycle1_audit.ready_verification_steps),
-                    final_state_digest,
-                    prior_q_digest,
-                    prev_run_digest,
-                    entry_digest,
-                    0,
-                    None,
-                    "SOL-Decide Sovereign Burn-In & Offline Attestation Governance Court",
-                    json.dumps(pkt, sort_keys=True),
-                    now_iso,
-                ),
-            )
-
-            self._insert_runtime_events(run_id, f"{selected_opt_id}:cycle0-quarantine", c0_events)
-            self._insert_runtime_events(run_id, f"{selected_opt_id}:cycle1-eligible", c1_events)
-
-            if telemetry is not None:
-                self._insert_telemetry_signatures(
-                    run_id, "Sovereign_BurnIn_Stability_Ledger_And_Attestation_Synthesizer", telemetry
-                )
-
-            fw_ver = getattr(record, "frontier_w_verification", {}) or {}
-            fw_verified = bool(fw_ver.get("burnin_attestation_verified", True))
-            fw_digest = str(
-                fw_ver.get("frontier_w_summary_digest")
-                or getattr(record, "frontier_w_summary_digest", "")
-            )
-
-            self._conn.execute(
-                """
-                INSERT INTO cohomological_repair_records (
-                    run_id, repair_kind, target_option_id,
-                    pre_beta_1, post_beta_1, pre_harmonic_norm, post_harmonic_norm,
-                    l2_projection_distance, quarantined_state_digest, cleared_state_digest,
-                    previous_interaction_id, repair_interaction_id,
-                    pre_stalk_json, post_stalk_json, rationale
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    run_id,
-                    "sovereign_burnin_stability_ledger_and_offline_attestation",
-                    selected_opt_id,
-                    int(record.cycle0_audit.effective_beta_1),
-                    int(record.cycle1_audit.effective_beta_1),
-                    float(record.cycle0_audit.ready_verification_steps),
-                    float(record.cycle1_audit.ready_verification_steps),
-                    float(record.cycle1_audit.cycles_executed),
-                    prior_q_digest,
-                    final_state_digest,
-                    f"burnin-c0:{int_suffix}",
-                    interaction_id,
-                    json.dumps(
-                        {
-                            "cycles_executed": record.cycle0_audit.cycles_executed,
-                            "ledger_chain_valid": record.cycle0_audit.ledger_chain_valid,
-                            "ready_verification_steps": record.cycle0_audit.ready_verification_steps,
-                        }
-                    ),
-                    json.dumps(
-                        {
-                            "cycles_executed": record.cycle1_audit.cycles_executed,
-                            "ledger_chain_valid": record.cycle1_audit.ledger_chain_valid,
-                            "ready_verification_steps": record.cycle1_audit.ready_verification_steps,
-                            "frontier_w_verified": fw_verified,
-                            "frontier_w_summary_digest": fw_digest,
-                        }
-                    ),
-                    rationale_txt,
-                ),
-            )
-
-            sig_count_row = self._conn.execute(
-                "SELECT COUNT(*) AS cnt FROM gemini_thought_signatures WHERE run_id = ?",
-                (run_id,),
-            ).fetchone()
-            thought_sig_count = int(sig_count_row["cnt"]) if sig_count_row else 0
-
-        return {
-            "run_id": run_id,
-            "packet_id": packet_id,
-            "run_mode": run_mode,
-            "policy_status": policy_status.lower(),
-            "previous_run_digest": prev_run_digest,
-            "ledger_entry_digest": entry_digest,
-            "final_state_digest": final_state_digest,
-            "prior_quarantined_state_digest": prior_q_digest,
-            "experiment_id": record.experiment_id,
-            "edge_event_count": len(c0_events) + len(c1_events),
-            "thought_signature_count": thought_sig_count,
-            "frontier_w_verified": fw_verified,
-            "frontier_w_summary_digest": fw_digest,
-        }
+    def record_burnin_attestation_episode(self, record: Any) -> Dict[str, Any]:
+        """Persists a Frontier W `BurnInAttestationEpisodeRecord` via canonical Omega_CSM boundary kernel."""
+        return self._record_csm_two_cycle_frontier_episode(
+            record,
+            int_prefix="burnin",
+            run_slug="burnin-attestation",
+            run_mode="burnin_attestation_observatory",
+            metadata_error_msg="Frontier W Burn-In attestation metadata verification failed (fail-closed).",
+            default_option_id="opt_sovereign_burnin_stability_ledger_offline_kit",
+            selected_option_name="Sovereign Burn-In Runtime, Stability Ledger & Offline Package Attestation",
+            default_rationale="6-cycle bounded shadow burn-in, SHA-256 StabilityLedger hash chain, local archive digest attestation, and 7-step offline kit.",
+            signer_role="SOL-Decide Sovereign Burn-In & Offline Attestation Governance Court",
+            telemetry_agent_role="Sovereign_BurnIn_Stability_Ledger_And_Attestation_Synthesizer",
+            repair_kind="sovereign_burnin_stability_ledger_and_offline_attestation",
+            verification_attr="frontier_w_verification",
+            verified_flag_key="burnin_attestation_verified",
+            verified_return_key="frontier_w_verified",
+            digest_attr="frontier_w_summary_digest",
+            dirichlet_energy=float(record.cycle1_audit.cycles_executed),
+            coboundary_norm=0.0,
+            causal_emergence_delta_ei=float(record.cycle1_audit.ready_verification_steps),
+            pre_harmonic_norm=float(record.cycle0_audit.ready_verification_steps),
+            post_harmonic_norm=float(record.cycle1_audit.ready_verification_steps),
+            l2_projection_distance=float(record.cycle1_audit.cycles_executed),
+            pre_stalk_fields={
+                "cycles_executed": record.cycle0_audit.cycles_executed,
+                "ledger_chain_valid": record.cycle0_audit.ledger_chain_valid,
+                "ready_verification_steps": record.cycle0_audit.ready_verification_steps,
+            },
+            post_stalk_base_fields={
+                "cycles_executed": record.cycle1_audit.cycles_executed,
+                "ledger_chain_valid": record.cycle1_audit.ledger_chain_valid,
+                "ready_verification_steps": record.cycle1_audit.ready_verification_steps,
+            },
+        )
 
     def record_release_signature(
         self,
