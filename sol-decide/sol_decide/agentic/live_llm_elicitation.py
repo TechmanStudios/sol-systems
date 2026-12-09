@@ -578,10 +578,10 @@ class SolEdgePreExecutionBridge:
         needs_human_gate = float(getattr(chosen_opt, "estimated_cost_m", 0.0)) >= self.require_human_approval_above_cost_m
 
         manifest = CapabilityManifest(
-            manifest_id=f"manifest:{study_slug}"[:128],
+            manifest_id=f"manifest:{study_slug}"[:128].rstrip("-_.:"),
             manifest_version="1.0.0",
             device=DeviceIdentity(
-                device_id=f"device:{study_slug}"[:128],
+                device_id=f"device:{study_slug}"[:128].rstrip("-_.:"),
                 manufacturer="SOL Systems Cohomology Kernel",
                 model="SheafDecisionComplex-v1",
                 serial_number="sol-decide-1.0.0",
@@ -621,7 +621,7 @@ class SolEdgePreExecutionBridge:
         )
 
         plan = ExperimentPlan(
-            plan_id=f"plan:{study_slug}"[:128],
+            plan_id=f"plan:{study_slug}"[:128].rstrip("-_.:"),
             plan_version="1.0.0",
             objective=f"Verify global sheaf cohomology and constraint compliance for {complex_obj.name}.",
             capability_manifest_digest=manifest.semantic_digest(),
@@ -692,7 +692,7 @@ class SolEdgePreExecutionBridge:
 
         proposal_suffix = f":repair-{repair_cycle}" if repair_cycle > 0 else ""
         proposal = ActionProposal(
-            proposal_id=f"proposal:{opt_slug}{proposal_suffix}"[:128],
+            proposal_id=f"proposal:{opt_slug}{proposal_suffix}"[:128].rstrip("-_.:"),
             actor=ActorRef(actor_id="actor:gemini-moa-proposer", actor_type=ActorType.AI),
             experiment_plan_digest=plan.semantic_digest(),
             capability_manifest_digest=manifest.semantic_digest(),
@@ -753,7 +753,7 @@ class SolEdgePreExecutionBridge:
         evidence_dict: dict[str, object] = {
             "schema_name": "evidence_packet",
             "schema_version": SCHEMA_VERSION,
-            "evidence_id": f"evidence:{opt_slug}{proposal_suffix}"[:128],
+            "evidence_id": f"evidence:{opt_slug}{proposal_suffix}"[:128].rstrip("-_.:"),
             "proposal_digest": proposal.semantic_digest(),
             "experiment_plan_digest": plan.semantic_digest(),
             "capability_manifest_digest": manifest.semantic_digest(),
@@ -766,7 +766,7 @@ class SolEdgePreExecutionBridge:
             "overall_passed": overall_passed,
             "artifacts": (
                 ArtifactRef(
-                    artifact_id=f"artifact:{opt_slug}{proposal_suffix}"[:128],
+                    artifact_id=f"artifact:{opt_slug}{proposal_suffix}"[:128].rstrip("-_.:"),
                     uri=f"sol-decide://{study_slug}/{chosen_opt.id}/cohomology-report.json",
                     media_type="application/json",
                     digest=pred_digest,
@@ -847,7 +847,7 @@ class SolEdgePreExecutionBridge:
         decision_dict: dict[str, object] = {
             "schema_name": "policy_decision",
             "schema_version": SCHEMA_VERSION,
-            "decision_id": f"decision:{opt_slug}{proposal_suffix}"[:128],
+            "decision_id": f"decision:{opt_slug}{proposal_suffix}"[:128].rstrip("-_.:"),
             "status": status,
             "proposal_digest": proposal.semantic_digest(),
             "evidence_digest": evidence.semantic_digest(),
@@ -864,7 +864,7 @@ class SolEdgePreExecutionBridge:
         policy_decision = PolicyDecision.model_validate(decision_dict)
 
         # Build and replay the 4-event hash-chained runtime stream
-        run_id = f"run:{study_slug}:{opt_slug}{proposal_suffix}"[:128]
+        run_id = f"run:{study_slug}:{opt_slug}{proposal_suffix}"[:128].rstrip("-_.:")
         ev1 = create_runtime_event(
             event_id="event:run-opened",
             run_id=run_id,
@@ -2023,16 +2023,39 @@ class LiveGeminiMoAElicitor:
         """Create a Gemini interaction and poll client.interactions.get if background/in_progress."""
         import time as _time
 
-        if self.background and "background" not in create_kwargs:
-            create_kwargs["background"] = True
-        interaction = client.interactions.create(**create_kwargs)
-        if hasattr(client.interactions, "get"):
-            status = str(getattr(interaction, "status", "") or "").lower()
-            deadline = _time.time() + max(0.1, float(self.max_wait_s))
-            while status in ("in_progress", "queued", "running", "pending", "processing") and _time.time() < deadline:
-                _time.sleep(max(0.005, float(self.poll_interval_s)))
-                interaction = client.interactions.get(id=interaction.id)
-                status = str(getattr(interaction, "status", "") or "").lower()
+        def _run_once(kwargs: Dict[str, Any]) -> Any:
+            call_kw = dict(kwargs)
+            if self.background and "background" not in call_kw:
+                call_kw["background"] = True
+            inter = client.interactions.create(**call_kw)
+            if hasattr(client.interactions, "get"):
+                st = str(getattr(inter, "status", "") or "").lower()
+                deadline = _time.time() + max(0.1, float(self.max_wait_s))
+                while st in ("in_progress", "queued", "running", "pending", "processing") and _time.time() < deadline:
+                    _time.sleep(max(0.005, float(self.poll_interval_s)))
+                    inter = client.interactions.get(id=inter.id)
+                    st = str(getattr(inter, "status", "") or "").lower()
+            return inter
+
+        interaction = _run_once(create_kwargs)
+        if (
+            "response_format" in create_kwargs
+            and not self._extract_interaction_output_text(interaction).strip()
+        ):
+            retry_kwargs = dict(create_kwargs)
+            retry_kwargs.pop("previous_interaction_id", None)
+            retry_gen = dict(retry_kwargs.get("generation_config") or {})
+            if str(retry_kwargs.get("model", "")).startswith("gemini-4"):
+                retry_gen["max_output_tokens"] = max(int(retry_gen.get("max_output_tokens") or 0), 65536)
+                retry_gen["thinking_level"] = "medium"
+            if retry_gen:
+                retry_kwargs["generation_config"] = retry_gen
+            try:
+                retry_inter = _run_once(retry_kwargs)
+                if self._extract_interaction_output_text(retry_inter).strip():
+                    interaction = retry_inter
+            except Exception:
+                pass
         return interaction
 
     @staticmethod

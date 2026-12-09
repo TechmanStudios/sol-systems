@@ -107,6 +107,7 @@ CSM_UNIFIED_TOOL_DECLARATIONS: list[dict[str, Any]] = [
                     "description": (
                         "CSM domain operation: 'omega_episode' (full 4-stage Cycle-0/Cycle-1 Omega_CSM run), "
                         "'prove_omega_theorems' (machine-checked Theorems 1-3), 'unified_backends' (all 3 compute backends), "
+                        "'k_omega_kernel' (Two-Cycle K_Omega boundary kernel & I_1-I_5 invariants), "
                         "'superposition' (Venue 1), 'sheaf_firewall' (Venue 2), 'sleep_consolidation' (Venue 3), "
                         "'spectral_prism' (Venue 4), 'pure_wave_codesign' (Venue 5), 'personal_plasticity' (Tool #13), "
                         "or 'whole_engine_cascade' (5-Venue Sigma_ABC^(5))."
@@ -502,6 +503,31 @@ class CSMAgenticDomain:
             return prove_all_omega_csm_theorems()
         if key == "unified_backends":
             return UnifiedCSMBackendRegistry().verify_all_backends()
+        if key == "k_omega_kernel":
+            from sol_decide.interop.k_omega_kernel import (
+                KOmegaBoundaryKernel,
+                build_reference_k_omega_plugins,
+                verify_k_omega_invariant_corpus,
+            )
+
+            plugin_slug = extra.get("plugin_slug")
+            if plugin_slug:
+                plugins = build_reference_k_omega_plugins()
+                if plugin_slug not in plugins:
+                    raise ValueError(
+                        f"Unknown K_Omega plugin_slug {plugin_slug!r}; available: {sorted(plugins.keys())}"
+                    )
+                return (
+                    KOmegaBoundaryKernel(repo_root=self.repo_root)
+                    .execute(
+                        plugins[plugin_slug],
+                        extra.get("x0") if isinstance(extra.get("x0"), dict) else None,
+                        auto_repair=bool(auto_repair),
+                        run_id=extra.get("run_id"),
+                    )
+                    .to_dict()
+                )
+            return verify_k_omega_invariant_corpus(repo_root=self.repo_root)
 
         sb = sandbox or SubstrateToolSandbox(repo_root=self.repo_root)
         route_map = {
@@ -605,7 +631,7 @@ class CSMAgenticDomain:
         if key not in route_map:
             raise ValueError(
                 f"Unknown CSM domain mode {mode!r}; supported modes: "
-                f"{['omega_episode', 'prove_omega_theorems', 'unified_backends', *route_map.keys()]}"
+                f"{['omega_episode', 'prove_omega_theorems', 'unified_backends', 'k_omega_kernel', *route_map.keys()]}"
             )
         tool_name, tool_args = route_map[key]
         return sb.execute_tool(tool_name, tool_args)

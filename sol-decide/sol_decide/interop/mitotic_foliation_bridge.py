@@ -152,34 +152,19 @@ class MitoticFoliationCalibrationSpec(BaseModel):
     )
 
 
+from sol_decide.interop.k_omega_kernel import (
+    KOmegaReasoningTelemetry,
+    KOmegaTwoCycleEpisodeMixin,
+    build_k_omega_four_event_chain,
+    compile_k_omega_two_cycle_bundle,
+    elicit_k_omega_structured_calibration,
+    resolve_optional_gemini_client,
+    sanitize_sol_edge_run_id,
+)
+
 @dataclass(frozen=True)
-class MitoticFoliationReasoningTelemetry:
-    """Cryptographic telemetry for live Gemini 4 Argon mitotic foliation synthesis or fallback."""
-
-    model_used: str
-    interaction_id: str
-    thinking_level: str
-    thought_signature_digests: Tuple[str, ...]
-    thought_signature_lengths: Tuple[int, ...]
-    thought_summaries: Tuple[str, ...]
-    total_input_tokens: int
-    total_thought_tokens: int
-    total_output_tokens: int
-    live_api_invoked: bool
-
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            "model_used": self.model_used,
-            "interaction_id": self.interaction_id,
-            "thinking_level": self.thinking_level,
-            "thought_signature_digests": list(self.thought_signature_digests),
-            "thought_signature_lengths": list(self.thought_signature_lengths),
-            "thought_summaries": list(self.thought_summaries),
-            "total_input_tokens": self.total_input_tokens,
-            "total_thought_tokens": self.total_thought_tokens,
-            "total_output_tokens": self.total_output_tokens,
-            "live_api_invoked": self.live_api_invoked,
-        }
+class MitoticFoliationReasoningTelemetry(KOmegaReasoningTelemetry):
+    """Cryptographic telemetry for Gemini 4 Carbon mitotic foliation synthesis or fallback."""
 
 
 @dataclass(frozen=True)
@@ -250,26 +235,10 @@ class Gemini4MitoticFoliationReasoner:
         model_id: str = DEFAULT_MODEL,
         gemini_client: Optional[Any] = None,
     ) -> Tuple[MitoticFoliationCalibrationSpec, MitoticFoliationReasoningTelemetry]:
-        active_client = gemini_client or self._client
-        if active_client is None and self._prefer_live_api:
-            try:
-                from sol_decide.agentic.live_llm_elicitation import _load_env_safely
-
-                _load_env_safely()
-            except Exception:
-                pass
-            api_key = (
-                os.environ.get("GEMINI_API_KEY", "").strip()
-                or os.environ.get("GOOGLE_API_KEY", "").strip()
-            )
-            if api_key:
-                try:
-                    from google import genai
-
-                    active_client = genai.Client(api_key=api_key)
-                except Exception:
-                    active_client = None
-
+        active_client = resolve_optional_gemini_client(
+            gemini_client or self._client,
+            prefer_live_api=self._prefer_live_api,
+        )
         prompt = (
             f"You are the Frontier R Mitotic 2D Surface Foliation & Toroidal Surgery Architect for '{study_name}'.\n"
             f"Cycle 0 Baseline quarantined due to unbalanced 1D serial bottleneck fission:\n"
@@ -281,102 +250,44 @@ class Gemini4MitoticFoliationReasoner:
             "and sandboxed MemoryOverlay plasticity retention."
         )
 
-        if active_client is not None:
-            try:
-                interaction = active_client.interactions.create(
-                    model=model_id,
-                    input=prompt,
-                    response_format=MitoticFoliationCalibrationSpec.model_json_schema(),
-                    generation_config={
-                        "thinking_level": "high",
-                        "thinking_summaries": "auto",
-                    },
-                )
-                raw_text = ""
-                sig_digests: List[str] = []
-                sig_lengths: List[int] = []
-                summaries: List[str] = []
-                for out in getattr(interaction, "outputs", []) or []:
-                    o_type = getattr(out, "type", "")
-                    if o_type == "thought":
-                        sig = getattr(out, "signature", None)
-                        if sig:
-                            sig_bytes = sig if isinstance(sig, bytes) else str(sig).encode("utf-8")
-                            sig_digests.append("sha256:" + hashlib.sha256(sig_bytes).hexdigest())
-                            sig_lengths.append(len(sig_bytes))
-                        for s_item in getattr(out, "summary", []) or []:
-                            txt = getattr(s_item, "text", None) or str(s_item)
-                            if txt:
-                                summaries.append(txt)
-                    elif o_type == "text":
-                        raw_text += getattr(out, "text", "") or ""
+        def _clamp_spec(spec: MitoticFoliationCalibrationSpec) -> MitoticFoliationCalibrationSpec:
+            return MitoticFoliationCalibrationSpec(
+                selected_mitotic_option_id=spec.selected_mitotic_option_id or "opt_mitotic_toroidal_hawking_foliation",
+                surface_fission_ratio_alpha=min(max(float(spec.surface_fission_ratio_alpha), 0.48), 0.52),
+                toroidal_handle_coupling_kappa=max(float(spec.toroidal_handle_coupling_kappa), 0.50),
+                hawking_dissipation_rate_gamma=min(max(float(spec.hawking_dissipation_rate_gamma), 0.08), 0.35),
+                hippocampal_overlay_plasticity_eta=min(max(float(spec.hippocampal_overlay_plasticity_eta), 0.85), 0.99),
+                cohomological_calibration_rationale=spec.cohomological_calibration_rationale,
+                audit_hypothesis=spec.audit_hypothesis,
+            )
 
-                cleaned_json = str(raw_text or getattr(interaction, "output_text", "") or "").strip()
-                if cleaned_json.startswith("```"):
-                    cleaned_json = cleaned_json.strip("`")
-                    if cleaned_json.lower().startswith("json"):
-                        cleaned_json = cleaned_json[4:].strip()
-                start_brace = cleaned_json.find("{")
-                end_brace = cleaned_json.rfind("}")
-                if start_brace != -1 and end_brace > start_brace:
-                    cleaned_json = cleaned_json[start_brace : end_brace + 1]
-                try:
-                    parsed_payload = json.loads(cleaned_json or "{}")
-                    if not isinstance(parsed_payload, dict):
-                        parsed_payload = {}
-                    spec = MitoticFoliationCalibrationSpec.model_validate(parsed_payload)
-                except Exception:
-                    spec = MitoticFoliationCalibrationSpec()
-                spec = MitoticFoliationCalibrationSpec(
-                    selected_mitotic_option_id=spec.selected_mitotic_option_id or "opt_mitotic_toroidal_hawking_foliation",
-                    surface_fission_ratio_alpha=min(max(float(spec.surface_fission_ratio_alpha), 0.48), 0.52),
-                    toroidal_handle_coupling_kappa=max(float(spec.toroidal_handle_coupling_kappa), 0.50),
-                    hawking_dissipation_rate_gamma=min(max(float(spec.hawking_dissipation_rate_gamma), 0.08), 0.35),
-                    hippocampal_overlay_plasticity_eta=min(max(float(spec.hippocampal_overlay_plasticity_eta), 0.85), 0.99),
-                    cohomological_calibration_rationale=spec.cohomological_calibration_rationale,
-                    audit_hypothesis=spec.audit_hypothesis,
-                )
-                usage = getattr(interaction, "usage", None)
-                in_tok = int(getattr(usage, "total_input_tokens", 560) or 560)
-                th_tok = int(getattr(usage, "total_thought_tokens", 980) or 980)
-                out_tok = int(getattr(usage, "total_output_tokens", 280) or 280)
-                if not sig_digests:
-                    fallback_sig = "sha256:" + hashlib.sha256(f"{interaction.id}:{cleaned_json}".encode("utf-8")).hexdigest()
-                    sig_digests.append(fallback_sig)
-                    sig_lengths.append(max(256, len(cleaned_json)))
-                if not summaries:
-                    summaries.append(spec.cohomological_calibration_rationale)
-                return spec, MitoticFoliationReasoningTelemetry(
-                    model_used=model_id,
-                    interaction_id=str(getattr(interaction, "id", f"live_{model_id}_mitotic")),
-                    thinking_level="high",
-                    thought_signature_digests=tuple(sig_digests),
-                    thought_signature_lengths=tuple(sig_lengths),
-                    thought_summaries=tuple(summaries),
-                    total_input_tokens=in_tok,
-                    total_thought_tokens=th_tok,
-                    total_output_tokens=out_tok,
-                    live_api_invoked=True,
-                )
-            except Exception:
-                pass
+        def _det(spec: MitoticFoliationCalibrationSpec) -> MitoticFoliationReasoningTelemetry:
+            det_seed = f"frontier_r_mitotic:{study_name}:{c0_pathway.mass_conservation_residual:.6f}"
+            det_sig = hashlib.sha256(det_seed.encode("utf-8")).hexdigest()
+            return MitoticFoliationReasoningTelemetry(
+                model_used=model_id,
+                interaction_id=f"det_mitotic_{det_sig[:16]}",
+                thinking_level="high",
+                thought_signature_digests=("sha256:" + det_sig,),
+                thought_signature_lengths=(256,),
+                thought_summaries=(spec.cohomological_calibration_rationale,),
+                total_input_tokens=560,
+                total_thought_tokens=980,
+                total_output_tokens=280,
+                live_api_invoked=False,
+            )
 
-        spec = MitoticFoliationCalibrationSpec()
-        det_seed = f"frontier_r_mitotic:{study_name}:{c0_pathway.mass_conservation_residual:.6f}"
-        det_sig = hashlib.sha256(det_seed.encode("utf-8")).hexdigest()
-        telemetry = MitoticFoliationReasoningTelemetry(
-            model_used=model_id,
-            interaction_id=f"det_mitotic_{det_sig[:16]}",
-            thinking_level="high",
-            thought_signature_digests=("sha256:" + det_sig,),
-            thought_signature_lengths=(256,),
-            thought_summaries=(spec.cohomological_calibration_rationale,),
-            total_input_tokens=560,
-            total_thought_tokens=980,
-            total_output_tokens=280,
-            live_api_invoked=False,
+        return elicit_k_omega_structured_calibration(
+            spec_cls=MitoticFoliationCalibrationSpec,
+            telemetry_cls=MitoticFoliationReasoningTelemetry,
+            active_client=active_client,
+            model_id=model_id,
+            prompt=prompt,
+            live_id_fallback=f"live_{model_id}_mitotic",
+            default_tokens_live=(560, 980, 280),
+            post_validate_fn=_clamp_spec,
+            deterministic_builder=_det,
         )
-        return spec, telemetry
 
 
 @dataclass(frozen=True)
@@ -494,33 +405,32 @@ class SolEdgeMitoticFoliationGate:
             )
 
         ts_base = datetime(2026, 10, 23, 12, 0, min(max(int(cycle_index) * 5, 0), 50), tzinfo=timezone.utc)
-        manifest_digest = digest_data(
-            {
+        clean_run_id = sanitize_sol_edge_run_id(run_id, default_slug="run_mitotic")
+        cycle_run_id = f"{clean_run_id}:c{cycle_index}"
+        chain = build_k_omega_four_event_chain(
+            cycle_run_id=cycle_run_id,
+            occurred_at=ts_base,
+            policy_enum=policy_enum,
+            manifest_payload={
                 "schema": "mitotic_capability_manifest",
                 "run_id": run_id,
                 "option_id": cycle_opt_id,
                 "designation": designation,
-            }
-        )
-        plan_digest = digest_data(
-            {
+            },
+            plan_payload={
                 "schema": "mitotic_experiment_plan",
                 "run_id": run_id,
                 "cycle_index": cycle_index,
                 "option_id": cycle_opt_id,
-            }
-        )
-        proposal_digest = digest_data(
-            {
+            },
+            proposal_payload={
                 "schema": "mitotic_proposal",
                 "run_id": run_id,
                 "cycle_index": cycle_index,
                 "alpha": f"{pathway_report.surface_fission_ratio_alpha:.6f}",
                 "genus": pathway_report.toroidal_genus_g,
-            }
-        )
-        evidence_digest = digest_data(
-            {
+            },
+            evidence_payload={
                 "schema": "mitotic_evidence",
                 "run_id": run_id,
                 "cycle_index": cycle_index,
@@ -528,77 +438,17 @@ class SolEdgeMitoticFoliationGate:
                 "dissonance_rad": f"{pathway_report.pathway_phase_dissonance_rad:.6f}",
                 "chi": pathway_report.euler_characteristic_chi,
                 "beta_1": effective_beta_1,
-            }
-        )
-        decision_digest = digest_data(
-            {
+            },
+            decision_payload={
                 "schema": "mitotic_policy_decision",
                 "run_id": run_id,
                 "cycle_index": cycle_index,
                 "status": policy_enum.value,
                 "safe_state_action": safe_state_action,
-            }
+            },
         )
-
-        clean_run_id = "".join(ch if ch.isalnum() or ch in "-_.:" else "_" for ch in run_id.lower()).strip("-_.:") or "run_mitotic"
-        if not clean_run_id[0].isalpha():
-            clean_run_id = f"r_{clean_run_id}"
-        cycle_run_id = f"{clean_run_id}:c{cycle_index}"
-        ev1 = create_runtime_event(
-            event_id=f"ev:{clean_run_id}:c{cycle_index}:1",
-            run_id=cycle_run_id,
-            sequence_number=1,
-            event_type=EventType.RUN_OPENED,
-            occurred_at=ts_base,
-            previous_event_digest=None,
-            payload=RunOpenedPayload(
-                experiment_plan_digest=plan_digest,
-                capability_manifest_digest=manifest_digest,
-            ),
-        )
-        ev2 = create_runtime_event(
-            event_id=f"ev:{clean_run_id}:c{cycle_index}:2",
-            run_id=cycle_run_id,
-            sequence_number=2,
-            event_type=EventType.PROPOSAL_RECORDED,
-            occurred_at=ts_base,
-            previous_event_digest=ev1.event_digest,
-            payload=ProposalRecordedPayload(
-                proposal_digest=proposal_digest,
-                experiment_plan_digest=plan_digest,
-                capability_manifest_digest=manifest_digest,
-            ),
-        )
-        ev3 = create_runtime_event(
-            event_id=f"ev:{clean_run_id}:c{cycle_index}:3",
-            run_id=cycle_run_id,
-            sequence_number=3,
-            event_type=EventType.EVIDENCE_RECORDED,
-            occurred_at=ts_base,
-            previous_event_digest=ev2.event_digest,
-            payload=EvidenceRecordedPayload(
-                evidence_digest=evidence_digest,
-                proposal_digest=proposal_digest,
-                experiment_plan_digest=plan_digest,
-                capability_manifest_digest=manifest_digest,
-            ),
-        )
-        ev4 = create_runtime_event(
-            event_id=f"ev:{clean_run_id}:c{cycle_index}:4",
-            run_id=cycle_run_id,
-            sequence_number=4,
-            event_type=EventType.POLICY_DECISION_RECORDED,
-            occurred_at=ts_base,
-            previous_event_digest=ev3.event_digest,
-            payload=PolicyDecisionRecordedPayload(
-                policy_decision_digest=decision_digest,
-                policy_status=policy_enum,
-                proposal_digest=proposal_digest,
-                evidence_digest=evidence_digest,
-            ),
-        )
-        events = (ev1, ev2, ev3, ev4)
-        replayed = replay_events(events)
+        events = chain.events
+        replayed = chain.replayed_state
 
         return MitoticFoliationCycleAuditResult(
             cycle_index=cycle_index,
@@ -625,7 +475,7 @@ class SolEdgeMitoticFoliationGate:
 
 
 @dataclass(frozen=True)
-class MitoticFoliationEpisodeRecord:
+class MitoticFoliationEpisodeRecord(KOmegaTwoCycleEpisodeMixin):
     """Complete episode artifact for Frontier R (Vector 21)."""
 
     experiment_id: str
@@ -647,30 +497,6 @@ class MitoticFoliationEpisodeRecord:
     candidate_packet: Dict[str, Any]
     handoff_manifest: SolChangeHandoffManifest
     repeat_trial_report: Dict[str, Any]
-
-    @property
-    def cycles(self) -> Tuple[MitoticFoliationCycleAuditResult, MitoticFoliationCycleAuditResult]:
-        return (self.cycle0_audit, self.cycle1_audit)
-
-    @property
-    def sol_edge_events(self) -> Tuple[RuntimeEvent, ...]:
-        return tuple(self.cycle0_audit.events) + tuple(self.cycle1_audit.events)
-
-    @property
-    def gemini_reasoning(self) -> MitoticFoliationReasoningTelemetry:
-        return self.reasoning_telemetry
-
-    @property
-    def sol_change_handoff(self) -> SolChangeHandoffManifest:
-        return self.handoff_manifest
-
-    @property
-    def sol_lens_packet(self) -> Dict[str, Any]:
-        return self.candidate_packet
-
-    @property
-    def proof_packet(self) -> Dict[str, Any]:
-        return self.candidate_packet
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -1036,44 +862,6 @@ class MitoticFoliationOrchestrator:
                 "evidence_refs": ["mitotic:cycle0:quarantine"],
             },
         ]
-        b_metrics, b_verdict = SolLensProofPacketCompiler.evaluate_logons(base_logons)
-        baseline_packet: Dict[str, Any] = {
-            "schema": SOL_LENS_SCHEMA_V02,
-            "packet_id": f"pkt-mitotic-base-{exp_hash}",
-            "generated_at": "2026-10-23T12:00:00Z",
-            "observable_trace_only": True,
-            "fixture": f"{study_name}_Cycle0_Baseline",
-            "logons": base_logons,
-            "edges": [
-                {
-                    "id": "E01",
-                    "from": "L01",
-                    "to": "L02",
-                    "status": "contradiction",
-                    "kind": "constraint",
-                    "weight": 0.94,
-                    "active": True,
-                }
-            ],
-            "groups": [
-                {
-                    "id": "G01",
-                    "label": "Cycle 0 Unbalanced Serial Fission",
-                    "logon_ids": ["L01", "L02"],
-                    "phase": "P1_INTAKE",
-                }
-            ],
-            "metrics": copy.deepcopy(b_metrics),
-            "verdict": b_verdict,
-            "evaluation": {
-                "engine": "SOL Engine",
-                "scoring_profile": "sol-court-v1",
-                "metrics": copy.deepcopy(b_metrics),
-                "verdict": b_verdict,
-                "claimed_evaluation_match": True,
-            },
-        }
-
         cand_logons = [
             {
                 "id": "L01",
@@ -1127,188 +915,94 @@ class MitoticFoliationOrchestrator:
                 "evidence_refs": ["mitotic:cycle1:eligible"],
             },
         ]
-        c_metrics, c_verdict = SolLensProofPacketCompiler.evaluate_logons(cand_logons)
-
-        digest_payload = {
-            "experiment_id": experiment_id,
-            "frontier_id": "Frontier_R",
-            "surface_fission_ratio_alpha": round(c1_pathway.surface_fission_ratio_alpha, 6),
-            "cycle0_final_chain_hash": c0_audit.final_chain_hash,
-            "cycle1_final_chain_hash": c1_audit.final_chain_hash,
-            "cycle0_mass_residual": round(c0_pathway.mass_conservation_residual, 8),
-            "cycle1_mass_residual": round(c1_pathway.mass_conservation_residual, 12),
-            "toroidal_genus_g": c1_pathway.toroidal_genus_g,
-            "euler_characteristic_chi": c1_pathway.euler_characteristic_chi,
-            "sacred_core_graph_sha256": c1_pathway.sacred_core_graph_sha256,
-        }
-        fr_digest = "sha256:" + hashlib.sha256(
-            json.dumps(digest_payload, sort_keys=True).encode("utf-8")
-        ).hexdigest()
-
-        frontier_r_ver: Dict[str, Any] = {
-            "mitotic_foliation_verified": True,
-            "experiment_id": experiment_id,
-            "frontier_id": "Frontier_R",
-            "mitotic_surface_fission": {
-                "cycle0_alpha": round(c0_pathway.surface_fission_ratio_alpha, 6),
-                "cycle1_alpha": round(c1_pathway.surface_fission_ratio_alpha, 6),
-                "pathway_a_density_trace": round(c1_pathway.pathway_a_density_trace, 8),
-                "pathway_b_density_trace": round(c1_pathway.pathway_b_density_trace, 8),
-                "cycle0_phase_dissonance_rad": round(c0_pathway.pathway_phase_dissonance_rad, 6),
-                "cycle1_phase_dissonance_rad": round(c1_pathway.pathway_phase_dissonance_rad, 6),
-                "seven_giants_mitotic": c1_giants,
-            },
-            "toroidal_surgery_homology": {
-                "toroidal_genus_g": c1_pathway.toroidal_genus_g,
-                "euler_characteristic_chi": c1_pathway.euler_characteristic_chi,
-                "betti_numbers": list(c1_pathway.betti_numbers),
-                "topology_engine": c1_topo,
-            },
-            "hawking_radiation_memory_sink": {
-                "hawking_radiated_energy": round(c1_pathway.hawking_radiated_energy, 8),
-                "cycle0_mass_conservation_residual": round(c0_pathway.mass_conservation_residual, 8),
-                "cycle1_mass_conservation_residual": round(c1_pathway.mass_conservation_residual, 12),
-                "overlay_plasticity_retention": round(c1_pathway.overlay_plasticity_retention, 6),
-                "overlay_weights_persisted": c1_pathway.overlay_weights_persisted,
-                "sacred_core_graph_sha256": c1_pathway.sacred_core_graph_sha256,
-                "sacred_core_immutable": c1_pathway.sacred_core_immutable,
-            },
-            "formal_theorem_proof": {
-                "theorem_id": "THM_CONJ_MITOTIC_HAWKING_CONSERVATION",
-                "conjecture_id": mitotic_conj.conjecture_id,
-                "verdict": thm_cert.verdict.value,
-                "hegelian_consensus_order": round(float(thm_cert.hegelian_consensus_order), 4),
-            },
-            "eligibility_interlock": {
-                "cycle0_safe_state_triggered": c0_audit.safe_state_triggered,
-                "cycle1_safe_state_triggered": c1_audit.safe_state_triggered,
-                "cycle0_safe_state_action": c0_audit.safe_state_action,
-                "cycle1_safe_state_action": c1_audit.safe_state_action,
-                "release_gate_status": c1_audit.release_gate_status,
-                "authorized_claimed": False,
-            },
-            "cycle0_audit": c0_audit.to_dict(),
-            "cycle1_audit": c1_audit.to_dict(),
-            "gemini_reasoning": telemetry.to_dict(),
-            "repeat_trial_summary": {
-                "group_id": rt_eval["group_id"],
-                "trial_count": rt_eval["trial_count"],
-                "comparability": rt_eval["comparability"],
-                "verdict": rt_eval["outcome"],
-            },
-            "frontier_r_summary_digest": fr_digest,
-            "summary_digest": fr_digest,
-        }
-
-        candidate_packet: Dict[str, Any] = {
-            "schema": SOL_LENS_SCHEMA_V02,
-            "packet_id": f"pkt-mitotic-cand-{exp_hash}",
-            "generated_at": "2026-10-23T12:00:05Z",
-            "observable_trace_only": True,
-            "fixture": f"{study_name}_Cycle1_Candidate",
-            "models": {
-                "baseline": "v1.0-unbalanced-serial-bottleneck-fission",
-                "candidate": telemetry.model_used,
-            },
-            "baseline_evaluation": {
-                "label": "Cycle 0 Unbalanced 1D Serial Bottleneck Fission (QUARANTINE)",
-                "logon_count": len(base_logons),
-                "metrics": copy.deepcopy(b_metrics),
-                "verdict": b_verdict,
-                "source": "sol_decide.mitotic_foliation_bridge",
-            },
-            "frontier_r_verification": frontier_r_ver,
-            "reasoning_telemetry": telemetry.to_dict(),
-            "logons": cand_logons,
-            "edges": [
-                {
-                    "id": "E01",
-                    "from": "L01",
-                    "to": "L02",
-                    "status": "supported",
-                    "kind": "evidence",
-                    "weight": 0.97,
-                    "active": True,
+        fr_digest, frontier_r_ver, final_baseline_packet, final_candidate_packet, handoff = (
+            compile_k_omega_two_cycle_bundle(
+                frontier_id="Frontier_R",
+                frontier_letter="r",
+                packet_slug="mitotic",
+                experiment_id=experiment_id,
+                exp_hash=exp_hash,
+                study_name=study_name,
+                shared_input=shared_input,
+                title="Frontier R: Mitotic 2D Surface Foliation, Toroidal Surgery & Hawking Radiation Memory Sink",
+                hypothesis=(
+                    "Balanced 2D mitotic surface foliation (alpha=0.50), toroidal surgery (S^1 x S^1, g=1, chi=0), "
+                    "and a Hippocampal Hawking radiation memory sink conserve epistemic mass while keeping "
+                    "sol/tools/sol-core/default_graph.json strictly immutable."
+                ),
+                executed_base_iso="2026-10-23T12:00:00Z",
+                executed_cand_iso="2026-10-23T12:00:05Z",
+                baseline_model_version="v1.0-unbalanced-serial-bottleneck-fission",
+                candidate_workflow_version="v2.0-gemini4-mitotic-2d-toroidal-hawking-sink",
+                baseline_eval_label="Cycle 0 Unbalanced 1D Serial Bottleneck Fission (QUARANTINE)",
+                baseline_eval_source="sol_decide.mitotic_foliation_bridge",
+                baseline_group_label="Cycle 0 Unbalanced Serial Fission",
+                candidate_group_label="Cycle 1 Mitotic 2D Foliation & Toroidal Hawking Sink",
+                candidate_group_phase="P1_MITOTIC_FOLIATION",
+                base_logons=base_logons,
+                cand_logons=cand_logons,
+                base_edge_weight=0.94,
+                cand_edge_weights=(0.97, 0.98),
+                digest_payload={
+                    "experiment_id": experiment_id,
+                    "frontier_id": "Frontier_R",
+                    "surface_fission_ratio_alpha": round(c1_pathway.surface_fission_ratio_alpha, 6),
+                    "cycle0_final_chain_hash": c0_audit.final_chain_hash,
+                    "cycle1_final_chain_hash": c1_audit.final_chain_hash,
+                    "cycle0_mass_residual": round(c0_pathway.mass_conservation_residual, 8),
+                    "cycle1_mass_residual": round(c1_pathway.mass_conservation_residual, 12),
+                    "toroidal_genus_g": c1_pathway.toroidal_genus_g,
+                    "euler_characteristic_chi": c1_pathway.euler_characteristic_chi,
+                    "sacred_core_graph_sha256": c1_pathway.sacred_core_graph_sha256,
                 },
-                {
-                    "id": "E02",
-                    "from": "L02",
-                    "to": "L03",
-                    "status": "supported",
-                    "kind": "flow",
-                    "weight": 0.98,
-                    "active": True,
+                verified_flag_key="mitotic_foliation_verified",
+                domain_verification_sections={
+                    "mitotic_surface_fission": {
+                        "cycle0_alpha": round(c0_pathway.surface_fission_ratio_alpha, 6),
+                        "cycle1_alpha": round(c1_pathway.surface_fission_ratio_alpha, 6),
+                        "pathway_a_density_trace": round(c1_pathway.pathway_a_density_trace, 8),
+                        "pathway_b_density_trace": round(c1_pathway.pathway_b_density_trace, 8),
+                        "cycle0_phase_dissonance_rad": round(c0_pathway.pathway_phase_dissonance_rad, 6),
+                        "cycle1_phase_dissonance_rad": round(c1_pathway.pathway_phase_dissonance_rad, 6),
+                        "seven_giants_mitotic": c1_giants,
+                    },
+                    "toroidal_surgery_homology": {
+                        "toroidal_genus_g": c1_pathway.toroidal_genus_g,
+                        "euler_characteristic_chi": c1_pathway.euler_characteristic_chi,
+                        "betti_numbers": list(c1_pathway.betti_numbers),
+                        "topology_engine": c1_topo,
+                    },
+                    "hawking_radiation_memory_sink": {
+                        "hawking_radiated_energy": round(c1_pathway.hawking_radiated_energy, 8),
+                        "cycle0_mass_conservation_residual": round(c0_pathway.mass_conservation_residual, 8),
+                        "cycle1_mass_conservation_residual": round(c1_pathway.mass_conservation_residual, 12),
+                        "overlay_plasticity_retention": round(c1_pathway.overlay_plasticity_retention, 6),
+                        "overlay_weights_persisted": c1_pathway.overlay_weights_persisted,
+                        "sacred_core_graph_sha256": c1_pathway.sacred_core_graph_sha256,
+                        "sacred_core_immutable": c1_pathway.sacred_core_immutable,
+                    },
+                    "formal_theorem_proof": {
+                        "theorem_id": "THM_CONJ_MITOTIC_HAWKING_CONSERVATION",
+                        "conjecture_id": mitotic_conj.conjecture_id,
+                        "verdict": thm_cert.verdict.value,
+                        "hegelian_consensus_order": round(float(thm_cert.hegelian_consensus_order), 4),
+                    },
                 },
-            ],
-            "groups": [
-                {
-                    "id": "G01",
-                    "label": "Cycle 1 Mitotic 2D Foliation & Toroidal Hawking Sink",
-                    "logon_ids": ["L01", "L02", "L03"],
-                    "phase": "P1_MITOTIC_FOLIATION",
-                }
-            ],
-            "metrics": copy.deepcopy(c_metrics),
-            "verdict": c_verdict,
-            "evaluation": {
-                "engine": "SOL Engine",
-                "scoring_profile": "sol-court-v1",
-                "metrics": copy.deepcopy(c_metrics),
-                "verdict": c_verdict,
-                "claimed_evaluation_match": True,
-            },
-        }
-
-        exp_root = experiments_root or (_SOL_SYSTEMS_ROOT / "sol-decide" / "experiments")
-        obs_db = observatory_db_path or (_SOL_SYSTEMS_ROOT / "sol-change" / "data" / "observatory.sqlite3")
-        extra_cond = {
-            "frontier_r_verified": True,
-            "frontier_r_summary_digest": fr_digest,
-            "toroidal_genus_g": int(c1_pathway.toroidal_genus_g),
-            "euler_characteristic_chi": int(c1_pathway.euler_characteristic_chi),
-        }
-        baseline_context = build_observatory_context_sidecar(
-            input_text=shared_input,
-            study_name=study_name,
-            workflow_version="v1.0-unbalanced-serial-bottleneck-fission",
-            executed_at="2026-10-23T12:00:00Z",
-            seed=42,
-            extra_conditions=extra_cond,
+                c0_audit=c0_audit,
+                c1_audit=c1_audit,
+                telemetry=telemetry,
+                rt_report=rt_report,
+                extra_observatory_conditions={
+                    "toroidal_genus_g": int(c1_pathway.toroidal_genus_g),
+                    "euler_characteristic_chi": int(c1_pathway.euler_characteristic_chi),
+                },
+                measured_baseline_time_s=t_base_s,
+                measured_candidate_time_s=t_cand_s,
+                experiments_root=experiments_root,
+                observatory_db_path=observatory_db_path,
+                register_in_observatory_db=register_in_observatory_db,
+            )
         )
-        candidate_context = build_observatory_context_sidecar(
-            input_text=shared_input,
-            study_name=study_name,
-            workflow_version="v2.0-gemini4-mitotic-2d-toroidal-hawking-sink",
-            executed_at="2026-10-23T12:00:05Z",
-            seed=42,
-            extra_conditions=extra_cond,
-        )
-        baseline_packet["observatory_context"] = baseline_context
-        candidate_packet["observatory_context"] = candidate_context
-
-        handoff, export_details = export_decision_prover_observatory_bundle(
-            experiment_id=experiment_id,
-            study_name=study_name,
-            title="Frontier R: Mitotic 2D Surface Foliation, Toroidal Surgery & Hawking Radiation Memory Sink",
-            hypothesis=(
-                "Balanced 2D mitotic surface foliation (alpha=0.50), toroidal surgery (S^1 x S^1, g=1, chi=0), "
-                "and a Hippocampal Hawking radiation memory sink conserve epistemic mass while keeping "
-                "sol/tools/sol-core/default_graph.json strictly immutable."
-            ),
-            baseline_packet=baseline_packet,
-            baseline_context=baseline_context,
-            candidate_packet=candidate_packet,
-            candidate_context=candidate_context,
-            measured_baseline_time_s=t_base_s,
-            measured_candidate_time_s=t_cand_s,
-            repeat_trial_group=rt_report["repeat_trial_group"],
-            experiments_root=Path(exp_root),
-            observatory_db_path=Path(obs_db),
-            register_in_observatory_db=register_in_observatory_db,
-        )
-        final_candidate_packet = export_details["candidate_packet"]
-        final_baseline_packet = export_details["baseline_packet"]
-        frontier_r_ver["sol_change_handoff"] = handoff.to_dict()
 
         return MitoticFoliationEpisodeRecord(
             experiment_id=experiment_id,

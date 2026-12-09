@@ -191,6 +191,26 @@ from .sovereign_court_lockdown_bridge import (
     SolEdgeSovereignLockdownGate,
     SovereignCourtLockdownOrchestrator,
 )
+from .k_omega_kernel import (
+    FrontierPluginTuple,
+    KOmegaBoundaryKernel,
+    KOmegaFourEventChainResult,
+    KOmegaKernelExecutionReport,
+    KOmegaReasoningTelemetry,
+    KOmegaTwoCycleEpisodeMixin,
+    ObstructionProjection,
+    SigmaRolloutResult,
+    apply_i5_fail_closed_bottom_clamp,
+    build_k_omega_four_event_chain,
+    build_reference_k_omega_plugins,
+    compile_k_omega_two_cycle_bundle,
+    compile_k_omega_xyz_episode,
+    elicit_k_omega_structured_calibration,
+    sanitize_sol_edge_run_id,
+    validate_sovereign_ranger_packet,
+    verify_k_omega_invariant_corpus,
+    verify_sacred_core_conservation,
+)
 
 __all__ = [
     "SysMLKerMLParser",
@@ -334,6 +354,24 @@ __all__ = [
     "WaveguideChannelStagingOrchestrator",
     "SolEdgeSovereignLockdownGate",
     "SovereignCourtLockdownOrchestrator",
+    "FrontierPluginTuple",
+    "KOmegaBoundaryKernel",
+    "KOmegaFourEventChainResult",
+    "KOmegaKernelExecutionReport",
+    "KOmegaReasoningTelemetry",
+    "KOmegaTwoCycleEpisodeMixin",
+    "ObstructionProjection",
+    "SigmaRolloutResult",
+    "apply_i5_fail_closed_bottom_clamp",
+    "build_k_omega_four_event_chain",
+    "build_reference_k_omega_plugins",
+    "compile_k_omega_two_cycle_bundle",
+    "compile_k_omega_xyz_episode",
+    "elicit_k_omega_structured_calibration",
+    "sanitize_sol_edge_run_id",
+    "validate_sovereign_ranger_packet",
+    "verify_k_omega_invariant_corpus",
+    "verify_sacred_core_conservation",
 ]
 
 

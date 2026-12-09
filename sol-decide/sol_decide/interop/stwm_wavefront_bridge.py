@@ -136,34 +136,19 @@ class STWMWavefrontCalibrationSpec(BaseModel):
     )
 
 
+from sol_decide.interop.k_omega_kernel import (
+    KOmegaReasoningTelemetry,
+    KOmegaTwoCycleEpisodeMixin,
+    build_k_omega_four_event_chain,
+    compile_k_omega_two_cycle_bundle,
+    elicit_k_omega_structured_calibration,
+    resolve_optional_gemini_client,
+    sanitize_sol_edge_run_id,
+)
+
 @dataclass(frozen=True)
-class STWMWavefrontReasoningTelemetry:
-    """Cryptographic telemetry for live Gemini 4 Argon STWM wavefront synthesis or fallback."""
-
-    model_used: str
-    interaction_id: str
-    thinking_level: str
-    thought_signature_digests: Tuple[str, ...]
-    thought_signature_lengths: Tuple[int, ...]
-    thought_summaries: Tuple[str, ...]
-    total_input_tokens: int
-    total_thought_tokens: int
-    total_output_tokens: int
-    live_api_invoked: bool
-
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            "model_used": self.model_used,
-            "interaction_id": self.interaction_id,
-            "thinking_level": self.thinking_level,
-            "thought_signature_digests": list(self.thought_signature_digests),
-            "thought_signature_lengths": list(self.thought_signature_lengths),
-            "thought_summaries": list(self.thought_summaries),
-            "total_input_tokens": self.total_input_tokens,
-            "total_thought_tokens": self.total_thought_tokens,
-            "total_output_tokens": self.total_output_tokens,
-            "live_api_invoked": self.live_api_invoked,
-        }
+class STWMWavefrontReasoningTelemetry(KOmegaReasoningTelemetry):
+    """Cryptographic telemetry for Gemini 4 Carbon STWM wavefront synthesis or fallback."""
 
 
 @dataclass(frozen=True)
@@ -236,26 +221,10 @@ class Gemini4STWMWavefrontReasoner:
         model_id: str = DEFAULT_MODEL,
         gemini_client: Optional[Any] = None,
     ) -> Tuple[STWMWavefrontCalibrationSpec, STWMWavefrontReasoningTelemetry]:
-        active_client = gemini_client or self._client
-        if active_client is None and self._prefer_live_api:
-            try:
-                from sol_decide.agentic.live_llm_elicitation import _load_env_safely
-
-                _load_env_safely()
-            except Exception:
-                pass
-            api_key = (
-                os.environ.get("GEMINI_API_KEY", "").strip()
-                or os.environ.get("GOOGLE_API_KEY", "").strip()
-            )
-            if api_key:
-                try:
-                    from google import genai
-
-                    active_client = genai.Client(api_key=api_key)
-                except Exception:
-                    active_client = None
-
+        active_client = resolve_optional_gemini_client(
+            gemini_client or self._client,
+            prefer_live_api=self._prefer_live_api,
+        )
         prompt = (
             f"You are the Frontier S Coprime Quadrature STWM & Hierarchical Waveguide Carry Architect for '{study_name}'.\n"
             f"Cycle 0 Baseline quarantined due to RESONANT_WALL (10x attenuation) & harmonic frequency crowding:\n"
@@ -266,103 +235,45 @@ class Gemini4STWMWavefrontReasoner:
             "with sub-Alfvenic MHD-GRU-Jeans waveguide bus stability."
         )
 
-        if active_client is not None:
-            try:
-                interaction = active_client.interactions.create(
-                    model=model_id,
-                    input=prompt,
-                    response_format=STWMWavefrontCalibrationSpec.model_json_schema(),
-                    generation_config={
-                        "thinking_level": "high",
-                        "thinking_summaries": "auto",
-                    },
-                )
-                raw_text = ""
-                sig_digests: List[str] = []
-                sig_lengths: List[int] = []
-                summaries: List[str] = []
-                for out in getattr(interaction, "outputs", []) or []:
-                    o_type = getattr(out, "type", "")
-                    if o_type == "thought":
-                        sig = getattr(out, "signature", None)
-                        if sig:
-                            sig_bytes = sig if isinstance(sig, bytes) else str(sig).encode("utf-8")
-                            sig_digests.append("sha256:" + hashlib.sha256(sig_bytes).hexdigest())
-                            sig_lengths.append(len(sig_bytes))
-                        for s_item in getattr(out, "summary", []) or []:
-                            txt = getattr(s_item, "text", None) or str(s_item)
-                            if txt:
-                                summaries.append(txt)
-                    elif o_type == "text":
-                        raw_text += getattr(out, "text", "") or ""
+        def _clamp_spec(spec: STWMWavefrontCalibrationSpec) -> STWMWavefrontCalibrationSpec:
+            return STWMWavefrontCalibrationSpec(
+                selected_stwm_option_id=spec.selected_stwm_option_id or "opt_coprime_stwm_hierarchical_waveguide_fabric",
+                coprime_periods=list(COPRIME_STWM_PERIODS),
+                shared_coupling_kappa=min(max(float(spec.shared_coupling_kappa), 0.02), 0.08),
+                core_damping_gamma=min(max(float(spec.core_damping_gamma), 0.002), 0.004),
+                pml_boundary_damping_gamma=min(max(float(spec.pml_boundary_damping_gamma), 0.10), 0.25),
+                mhd_alfven_mach_limit=min(max(float(spec.mhd_alfven_mach_limit), 0.40), 0.85),
+                cohomological_calibration_rationale=spec.cohomological_calibration_rationale,
+                audit_hypothesis=spec.audit_hypothesis,
+            )
 
-                cleaned_json = str(raw_text or getattr(interaction, "output_text", "") or "").strip()
-                if cleaned_json.startswith("```"):
-                    cleaned_json = cleaned_json.strip("`")
-                    if cleaned_json.lower().startswith("json"):
-                        cleaned_json = cleaned_json[4:].strip()
-                start_brace = cleaned_json.find("{")
-                end_brace = cleaned_json.rfind("}")
-                if start_brace != -1 and end_brace > start_brace:
-                    cleaned_json = cleaned_json[start_brace : end_brace + 1]
-                try:
-                    parsed_payload = json.loads(cleaned_json or "{}")
-                    if not isinstance(parsed_payload, dict):
-                        parsed_payload = {}
-                    spec = STWMWavefrontCalibrationSpec.model_validate(parsed_payload)
-                except Exception:
-                    spec = STWMWavefrontCalibrationSpec()
-                spec = STWMWavefrontCalibrationSpec(
-                    selected_stwm_option_id=spec.selected_stwm_option_id or "opt_coprime_stwm_hierarchical_waveguide_fabric",
-                    coprime_periods=list(COPRIME_STWM_PERIODS),
-                    shared_coupling_kappa=min(max(float(spec.shared_coupling_kappa), 0.02), 0.08),
-                    core_damping_gamma=min(max(float(spec.core_damping_gamma), 0.002), 0.004),
-                    pml_boundary_damping_gamma=min(max(float(spec.pml_boundary_damping_gamma), 0.10), 0.25),
-                    mhd_alfven_mach_limit=min(max(float(spec.mhd_alfven_mach_limit), 0.40), 0.85),
-                    cohomological_calibration_rationale=spec.cohomological_calibration_rationale,
-                    audit_hypothesis=spec.audit_hypothesis,
-                )
-                usage = getattr(interaction, "usage", None)
-                in_tok = int(getattr(usage, "total_input_tokens", 580) or 580)
-                th_tok = int(getattr(usage, "total_thought_tokens", 1020) or 1020)
-                out_tok = int(getattr(usage, "total_output_tokens", 290) or 290)
-                if not sig_digests:
-                    fallback_sig = "sha256:" + hashlib.sha256(f"{interaction.id}:{cleaned_json}".encode("utf-8")).hexdigest()
-                    sig_digests.append(fallback_sig)
-                    sig_lengths.append(max(256, len(cleaned_json)))
-                if not summaries:
-                    summaries.append(spec.cohomological_calibration_rationale)
-                return spec, STWMWavefrontReasoningTelemetry(
-                    model_used=model_id,
-                    interaction_id=str(getattr(interaction, "id", f"live_{model_id}_stwm")),
-                    thinking_level="high",
-                    thought_signature_digests=tuple(sig_digests),
-                    thought_signature_lengths=tuple(sig_lengths),
-                    thought_summaries=tuple(summaries),
-                    total_input_tokens=in_tok,
-                    total_thought_tokens=th_tok,
-                    total_output_tokens=out_tok,
-                    live_api_invoked=True,
-                )
-            except Exception:
-                pass
+        def _det(spec: STWMWavefrontCalibrationSpec) -> STWMWavefrontReasoningTelemetry:
+            det_seed = f"frontier_s_stwm:{study_name}:{c0_report.interlane_crosstalk_db:.4f}"
+            det_sig = hashlib.sha256(det_seed.encode("utf-8")).hexdigest()
+            return STWMWavefrontReasoningTelemetry(
+                model_used=model_id,
+                interaction_id=f"det_stwm_{det_sig[:16]}",
+                thinking_level="high",
+                thought_signature_digests=("sha256:" + det_sig,),
+                thought_signature_lengths=(256,),
+                thought_summaries=(spec.cohomological_calibration_rationale,),
+                total_input_tokens=580,
+                total_thought_tokens=1020,
+                total_output_tokens=290,
+                live_api_invoked=False,
+            )
 
-        spec = STWMWavefrontCalibrationSpec()
-        det_seed = f"frontier_s_stwm:{study_name}:{c0_report.interlane_crosstalk_db:.4f}"
-        det_sig = hashlib.sha256(det_seed.encode("utf-8")).hexdigest()
-        telemetry = STWMWavefrontReasoningTelemetry(
-            model_used=model_id,
-            interaction_id=f"det_stwm_{det_sig[:16]}",
-            thinking_level="high",
-            thought_signature_digests=("sha256:" + det_sig,),
-            thought_signature_lengths=(256,),
-            thought_summaries=(spec.cohomological_calibration_rationale,),
-            total_input_tokens=580,
-            total_thought_tokens=1020,
-            total_output_tokens=290,
-            live_api_invoked=False,
+        return elicit_k_omega_structured_calibration(
+            spec_cls=STWMWavefrontCalibrationSpec,
+            telemetry_cls=STWMWavefrontReasoningTelemetry,
+            active_client=active_client,
+            model_id=model_id,
+            prompt=prompt,
+            live_id_fallback=f"live_{model_id}_stwm",
+            default_tokens_live=(580, 1020, 290),
+            post_validate_fn=_clamp_spec,
+            deterministic_builder=_det,
         )
-        return spec, telemetry
 
 
 @dataclass(frozen=True)
@@ -500,32 +411,31 @@ class SolEdgeSTWMWavefrontGate:
             )
 
         ts_base = datetime(2026, 10, 23, 13, 0, min(max(int(cycle_index) * 5, 0), 50), tzinfo=timezone.utc)
-        manifest_digest = digest_data(
-            {
+        clean_run_id = sanitize_sol_edge_run_id(run_id, default_slug="run_stwm")
+        cycle_run_id = f"{clean_run_id}:c{cycle_index}"
+        chain = build_k_omega_four_event_chain(
+            cycle_run_id=cycle_run_id,
+            occurred_at=ts_base,
+            policy_enum=policy_enum,
+            manifest_payload={
                 "schema": "stwm_capability_manifest",
                 "run_id": run_id,
                 "option_id": cycle_opt_id,
                 "designation": designation,
-            }
-        )
-        plan_digest = digest_data(
-            {
+            },
+            plan_payload={
                 "schema": "stwm_experiment_plan",
                 "run_id": run_id,
                 "cycle_index": cycle_index,
                 "option_id": cycle_opt_id,
-            }
-        )
-        proposal_digest = digest_data(
-            {
+            },
+            proposal_payload={
                 "schema": "stwm_proposal",
                 "run_id": run_id,
                 "cycle_index": cycle_index,
                 "crosstalk_db": f"{audit_report.interlane_crosstalk_db:.4f}",
-            }
-        )
-        evidence_digest = digest_data(
-            {
+            },
+            evidence_payload={
                 "schema": "stwm_evidence",
                 "run_id": run_id,
                 "cycle_index": cycle_index,
@@ -533,77 +443,17 @@ class SolEdgeSTWMWavefrontGate:
                 "prefix_passed": audit_report.prefix_carry_passed_cases,
                 "quantum_regimes": audit_report.quantum_calibration_passed_regimes,
                 "beta_1": effective_beta_1,
-            }
-        )
-        decision_digest = digest_data(
-            {
+            },
+            decision_payload={
                 "schema": "stwm_policy_decision",
                 "run_id": run_id,
                 "cycle_index": cycle_index,
                 "status": policy_enum.value,
                 "safe_state_action": safe_state_action,
-            }
+            },
         )
-
-        clean_run_id = "".join(ch if ch.isalnum() or ch in "-_.:" else "_" for ch in run_id.lower()).strip("-_.:") or "run_stwm"
-        if not clean_run_id[0].isalpha():
-            clean_run_id = f"r_{clean_run_id}"
-        cycle_run_id = f"{clean_run_id}:c{cycle_index}"
-        ev1 = create_runtime_event(
-            event_id=f"ev:{clean_run_id}:c{cycle_index}:1",
-            run_id=cycle_run_id,
-            sequence_number=1,
-            event_type=EventType.RUN_OPENED,
-            occurred_at=ts_base,
-            previous_event_digest=None,
-            payload=RunOpenedPayload(
-                experiment_plan_digest=plan_digest,
-                capability_manifest_digest=manifest_digest,
-            ),
-        )
-        ev2 = create_runtime_event(
-            event_id=f"ev:{clean_run_id}:c{cycle_index}:2",
-            run_id=cycle_run_id,
-            sequence_number=2,
-            event_type=EventType.PROPOSAL_RECORDED,
-            occurred_at=ts_base,
-            previous_event_digest=ev1.event_digest,
-            payload=ProposalRecordedPayload(
-                proposal_digest=proposal_digest,
-                experiment_plan_digest=plan_digest,
-                capability_manifest_digest=manifest_digest,
-            ),
-        )
-        ev3 = create_runtime_event(
-            event_id=f"ev:{clean_run_id}:c{cycle_index}:3",
-            run_id=cycle_run_id,
-            sequence_number=3,
-            event_type=EventType.EVIDENCE_RECORDED,
-            occurred_at=ts_base,
-            previous_event_digest=ev2.event_digest,
-            payload=EvidenceRecordedPayload(
-                evidence_digest=evidence_digest,
-                proposal_digest=proposal_digest,
-                experiment_plan_digest=plan_digest,
-                capability_manifest_digest=manifest_digest,
-            ),
-        )
-        ev4 = create_runtime_event(
-            event_id=f"ev:{clean_run_id}:c{cycle_index}:4",
-            run_id=cycle_run_id,
-            sequence_number=4,
-            event_type=EventType.POLICY_DECISION_RECORDED,
-            occurred_at=ts_base,
-            previous_event_digest=ev3.event_digest,
-            payload=PolicyDecisionRecordedPayload(
-                policy_decision_digest=decision_digest,
-                policy_status=policy_enum,
-                proposal_digest=proposal_digest,
-                evidence_digest=evidence_digest,
-            ),
-        )
-        events = (ev1, ev2, ev3, ev4)
-        replayed = replay_events(events)
+        events = chain.events
+        replayed = chain.replayed_state
 
         return STWMWavefrontCycleAuditResult(
             cycle_index=cycle_index,
@@ -631,7 +481,7 @@ class SolEdgeSTWMWavefrontGate:
 
 
 @dataclass(frozen=True)
-class STWMWavefrontEpisodeRecord:
+class STWMWavefrontEpisodeRecord(KOmegaTwoCycleEpisodeMixin):
     """Complete episode artifact for Frontier S (Vector 22)."""
 
     experiment_id: str
@@ -654,30 +504,6 @@ class STWMWavefrontEpisodeRecord:
     candidate_packet: Dict[str, Any]
     handoff_manifest: SolChangeHandoffManifest
     repeat_trial_report: Dict[str, Any]
-
-    @property
-    def cycles(self) -> Tuple[STWMWavefrontCycleAuditResult, STWMWavefrontCycleAuditResult]:
-        return (self.cycle0_audit, self.cycle1_audit)
-
-    @property
-    def sol_edge_events(self) -> Tuple[RuntimeEvent, ...]:
-        return tuple(self.cycle0_audit.events) + tuple(self.cycle1_audit.events)
-
-    @property
-    def gemini_reasoning(self) -> STWMWavefrontReasoningTelemetry:
-        return self.reasoning_telemetry
-
-    @property
-    def sol_change_handoff(self) -> SolChangeHandoffManifest:
-        return self.handoff_manifest
-
-    @property
-    def sol_lens_packet(self) -> Dict[str, Any]:
-        return self.candidate_packet
-
-    @property
-    def proof_packet(self) -> Dict[str, Any]:
-        return self.candidate_packet
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -1118,44 +944,6 @@ class STWMWavefrontOrchestrator:
                 "evidence_refs": ["stwm:cycle0:quarantine"],
             },
         ]
-        b_metrics, b_verdict = SolLensProofPacketCompiler.evaluate_logons(base_logons)
-        baseline_packet: Dict[str, Any] = {
-            "schema": SOL_LENS_SCHEMA_V02,
-            "packet_id": f"pkt-stwm-base-{exp_hash}",
-            "generated_at": "2026-10-23T13:00:00Z",
-            "observable_trace_only": True,
-            "fixture": f"{study_name}_Cycle0_Baseline",
-            "logons": base_logons,
-            "edges": [
-                {
-                    "id": "E01",
-                    "from": "L01",
-                    "to": "L02",
-                    "status": "contradiction",
-                    "kind": "constraint",
-                    "weight": 0.94,
-                    "active": True,
-                }
-            ],
-            "groups": [
-                {
-                    "id": "G01",
-                    "label": "Cycle 0 Resonant Wall Waveguide",
-                    "logon_ids": ["L01", "L02"],
-                    "phase": "P1_INTAKE",
-                }
-            ],
-            "metrics": copy.deepcopy(b_metrics),
-            "verdict": b_verdict,
-            "evaluation": {
-                "engine": "SOL Engine",
-                "scoring_profile": "sol-court-v1",
-                "metrics": copy.deepcopy(b_metrics),
-                "verdict": b_verdict,
-                "claimed_evaluation_match": True,
-            },
-        }
-
         cand_logons = [
             {
                 "id": "L01",
@@ -1209,183 +997,90 @@ class STWMWavefrontOrchestrator:
                 "evidence_refs": ["stwm:cycle1:eligible"],
             },
         ]
-        c_metrics, c_verdict = SolLensProofPacketCompiler.evaluate_logons(cand_logons)
 
-        digest_payload = {
-            "experiment_id": experiment_id,
-            "frontier_id": "Frontier_S",
-            "pdm_8bit_passed": c1_report.pdm_8bit_passed_cases,
-            "prefix_carry_passed": c1_report.prefix_carry_passed_cases,
-            "hierarchical_32b_passed": c1_report.hierarchical_32b_passed,
-            "hierarchical_64b_passed": c1_report.hierarchical_64b_passed,
-            "quantum_regimes_passed": c1_report.quantum_calibration_passed_regimes,
-            "cycle0_final_chain_hash": c0_audit.final_chain_hash,
-            "cycle1_final_chain_hash": c1_audit.final_chain_hash,
-            "interlane_crosstalk_db": round(c1_report.interlane_crosstalk_db, 4),
-        }
-        fs_digest = "sha256:" + hashlib.sha256(
-            json.dumps(digest_payload, sort_keys=True).encode("utf-8")
-        ).hexdigest()
-
-        frontier_s_ver: Dict[str, Any] = {
-            "stwm_wavefront_verified": True,
-            "experiment_id": experiment_id,
-            "frontier_id": "Frontier_S",
-            "coprime_quadrature_pdm": pdm_summary,
-            "interlane_prefix_carry": prefix_summary,
-            "hierarchical_waveguide_fabric": fabric_summary,
-            "quantum_wavefront_calibration": {
-                "total_regimes": qw_summary["total_regimes"],
-                "passed_regimes": qw_summary["passed_regimes"],
-                "cycle0_resonant_wall_collapsed": c0_report.resonant_wall_collapsed,
-            },
-            "autonomic_mhd_gru_jeans_bus": {
-                "coprime_periods": list(spec.coprime_periods),
-                "cycle0_alfven_mach_number": round(c0_report.mhd_alfven_mach_number, 6),
-                "cycle1_alfven_mach_number": round(c1_report.mhd_alfven_mach_number, 6),
-                "cycle0_jeans_wavelength_ratio": round(c0_report.jeans_wavelength_ratio, 6),
-                "cycle1_jeans_wavelength_ratio": round(c1_report.jeans_wavelength_ratio, 6),
-                "gru_gate_retention": round(c1_report.gru_gate_retention, 6),
-                "cycle0_interlane_crosstalk_db": round(c0_report.interlane_crosstalk_db, 4),
-                "cycle1_interlane_crosstalk_db": round(c1_report.interlane_crosstalk_db, 4),
-            },
-            "formal_theorem_proof": {
-                "theorem_id": "THM_CONJ_COPRIME_STWM_PREFIX_CARRY",
-                "conjecture_id": stwm_conj.conjecture_id,
-                "verdict": thm_cert.verdict.value,
-                "refuted_conjecture_id": false_wall_conj.conjecture_id,
-                "refuted_verdict": ref_cert.verdict.value,
-            },
-            "eligibility_interlock": {
-                "cycle0_safe_state_triggered": c0_audit.safe_state_triggered,
-                "cycle1_safe_state_triggered": c1_audit.safe_state_triggered,
-                "cycle0_safe_state_action": c0_audit.safe_state_action,
-                "cycle1_safe_state_action": c1_audit.safe_state_action,
-                "release_gate_status": c1_audit.release_gate_status,
-                "authorized_claimed": False,
-            },
-            "cycle0_audit": c0_audit.to_dict(),
-            "cycle1_audit": c1_audit.to_dict(),
-            "gemini_reasoning": telemetry.to_dict(),
-            "repeat_trial_summary": {
-                "group_id": rt_eval["group_id"],
-                "trial_count": rt_eval["trial_count"],
-                "comparability": rt_eval["comparability"],
-                "verdict": rt_eval["outcome"],
-            },
-            "frontier_s_summary_digest": fs_digest,
-            "summary_digest": fs_digest,
-        }
-
-        candidate_packet: Dict[str, Any] = {
-            "schema": SOL_LENS_SCHEMA_V02,
-            "packet_id": f"pkt-stwm-cand-{exp_hash}",
-            "generated_at": "2026-10-23T13:00:05Z",
-            "observable_trace_only": True,
-            "fixture": f"{study_name}_Cycle1_Candidate",
-            "models": {
-                "baseline": "v1.0-resonant-wall-harmonic-crowded-waveguide",
-                "candidate": telemetry.model_used,
-            },
-            "baseline_evaluation": {
-                "label": "Cycle 0 Resonant Wall & Harmonic Crowded Waveguide (QUARANTINE)",
-                "logon_count": len(base_logons),
-                "metrics": copy.deepcopy(b_metrics),
-                "verdict": b_verdict,
-                "source": "sol_decide.stwm_wavefront_bridge",
-            },
-            "frontier_s_verification": frontier_s_ver,
-            "reasoning_telemetry": telemetry.to_dict(),
-            "logons": cand_logons,
-            "edges": [
-                {
-                    "id": "E01",
-                    "from": "L01",
-                    "to": "L02",
-                    "status": "supported",
-                    "kind": "evidence",
-                    "weight": 0.97,
-                    "active": True,
+        fs_digest, frontier_s_ver, final_baseline_packet, final_candidate_packet, handoff = (
+            compile_k_omega_two_cycle_bundle(
+                frontier_id="Frontier_S",
+                frontier_letter="s",
+                packet_slug="stwm",
+                experiment_id=experiment_id,
+                exp_hash=exp_hash,
+                study_name=study_name,
+                shared_input=shared_input,
+                title="Frontier S: Coprime Quadrature STWM, Hierarchical Waveguide Carry Fabric & Autonomic MHD-GRU-Jeans Bus",
+                hypothesis=(
+                    "Coprime quadrature PDM channels, O(log N) Brent-Kung/Kogge-Stone waveguide prefix carry, "
+                    "hierarchical 32b/64b ALU composition, and PML/ADI absorption eliminate resonant-wall "
+                    "crosstalk while stabilizing sub-Alfvenic MHD and Jeans bus dynamics."
+                ),
+                executed_base_iso="2026-10-23T13:00:00Z",
+                executed_cand_iso="2026-10-23T13:00:05Z",
+                baseline_model_version="v1.0-resonant-wall-harmonic-crowded-waveguide",
+                candidate_workflow_version="v2.0-gemini4-coprime-stwm-hierarchical-carry-fabric",
+                baseline_eval_label="Cycle 0 Resonant Wall & Harmonic Crowded Waveguide (QUARANTINE)",
+                baseline_eval_source="sol_decide.stwm_wavefront_bridge",
+                baseline_group_label="Cycle 0 Resonant Wall Waveguide",
+                candidate_group_label="Cycle 1 Coprime STWM & Hierarchical Carry Fabric",
+                candidate_group_phase="P1_COPRIME_STWM",
+                base_logons=base_logons,
+                cand_logons=cand_logons,
+                base_edge_weight=0.94,
+                cand_edge_weights=(0.97, 0.98),
+                digest_payload={
+                    "experiment_id": experiment_id,
+                    "frontier_id": "Frontier_S",
+                    "pdm_8bit_passed": c1_report.pdm_8bit_passed_cases,
+                    "prefix_carry_passed": c1_report.prefix_carry_passed_cases,
+                    "hierarchical_32b_passed": c1_report.hierarchical_32b_passed,
+                    "hierarchical_64b_passed": c1_report.hierarchical_64b_passed,
+                    "quantum_regimes_passed": c1_report.quantum_calibration_passed_regimes,
+                    "cycle0_final_chain_hash": c0_audit.final_chain_hash,
+                    "cycle1_final_chain_hash": c1_audit.final_chain_hash,
+                    "interlane_crosstalk_db": round(c1_report.interlane_crosstalk_db, 4),
                 },
-                {
-                    "id": "E02",
-                    "from": "L02",
-                    "to": "L03",
-                    "status": "supported",
-                    "kind": "flow",
-                    "weight": 0.98,
-                    "active": True,
+                verified_flag_key="stwm_wavefront_verified",
+                domain_verification_sections={
+                    "coprime_quadrature_pdm": pdm_summary,
+                    "interlane_prefix_carry": prefix_summary,
+                    "hierarchical_waveguide_fabric": fabric_summary,
+                    "quantum_wavefront_calibration": {
+                        "total_regimes": qw_summary["total_regimes"],
+                        "passed_regimes": qw_summary["passed_regimes"],
+                        "cycle0_resonant_wall_collapsed": c0_report.resonant_wall_collapsed,
+                    },
+                    "autonomic_mhd_gru_jeans_bus": {
+                        "coprime_periods": list(spec.coprime_periods),
+                        "cycle0_alfven_mach_number": round(c0_report.mhd_alfven_mach_number, 6),
+                        "cycle1_alfven_mach_number": round(c1_report.mhd_alfven_mach_number, 6),
+                        "cycle0_jeans_wavelength_ratio": round(c0_report.jeans_wavelength_ratio, 6),
+                        "cycle1_jeans_wavelength_ratio": round(c1_report.jeans_wavelength_ratio, 6),
+                        "gru_gate_retention": round(c1_report.gru_gate_retention, 6),
+                        "cycle0_interlane_crosstalk_db": round(c0_report.interlane_crosstalk_db, 4),
+                        "cycle1_interlane_crosstalk_db": round(c1_report.interlane_crosstalk_db, 4),
+                    },
+                    "formal_theorem_proof": {
+                        "theorem_id": "THM_CONJ_COPRIME_STWM_PREFIX_CARRY",
+                        "conjecture_id": stwm_conj.conjecture_id,
+                        "verdict": thm_cert.verdict.value,
+                        "refuted_conjecture_id": false_wall_conj.conjecture_id,
+                        "refuted_verdict": ref_cert.verdict.value,
+                    },
                 },
-            ],
-            "groups": [
-                {
-                    "id": "G01",
-                    "label": "Cycle 1 Coprime STWM & Hierarchical Carry Fabric",
-                    "logon_ids": ["L01", "L02", "L03"],
-                    "phase": "P1_COPRIME_STWM",
-                }
-            ],
-            "metrics": copy.deepcopy(c_metrics),
-            "verdict": c_verdict,
-            "evaluation": {
-                "engine": "SOL Engine",
-                "scoring_profile": "sol-court-v1",
-                "metrics": copy.deepcopy(c_metrics),
-                "verdict": c_verdict,
-                "claimed_evaluation_match": True,
-            },
-        }
-
-        exp_root = experiments_root or (_SOL_SYSTEMS_ROOT / "sol-decide" / "experiments")
-        obs_db = observatory_db_path or (_SOL_SYSTEMS_ROOT / "sol-change" / "data" / "observatory.sqlite3")
-        extra_cond = {
-            "frontier_s_verified": True,
-            "frontier_s_summary_digest": fs_digest,
-            "pdm_8bit_passed": int(c1_report.pdm_8bit_passed_cases),
-            "prefix_carry_passed": int(c1_report.prefix_carry_passed_cases),
-        }
-        baseline_context = build_observatory_context_sidecar(
-            input_text=shared_input,
-            study_name=study_name,
-            workflow_version="v1.0-resonant-wall-harmonic-crowded-waveguide",
-            executed_at="2026-10-23T13:00:00Z",
-            seed=42,
-            extra_conditions=extra_cond,
+                c0_audit=c0_audit,
+                c1_audit=c1_audit,
+                telemetry=telemetry,
+                rt_report=rt_report,
+                extra_observatory_conditions={
+                    "pdm_8bit_passed": int(c1_report.pdm_8bit_passed_cases),
+                    "prefix_carry_passed": int(c1_report.prefix_carry_passed_cases),
+                },
+                measured_baseline_time_s=t_base_s,
+                measured_candidate_time_s=t_cand_s,
+                experiments_root=experiments_root,
+                observatory_db_path=observatory_db_path,
+                register_in_observatory_db=register_in_observatory_db,
+            )
         )
-        candidate_context = build_observatory_context_sidecar(
-            input_text=shared_input,
-            study_name=study_name,
-            workflow_version="v2.0-gemini4-coprime-stwm-hierarchical-carry-fabric",
-            executed_at="2026-10-23T13:00:05Z",
-            seed=42,
-            extra_conditions=extra_cond,
-        )
-        baseline_packet["observatory_context"] = baseline_context
-        candidate_packet["observatory_context"] = candidate_context
-
-        handoff, export_details = export_decision_prover_observatory_bundle(
-            experiment_id=experiment_id,
-            study_name=study_name,
-            title="Frontier S: Coprime Quadrature STWM, Hierarchical Waveguide Carry Fabric & Autonomic MHD-GRU-Jeans Bus",
-            hypothesis=(
-                "Coprime quadrature PDM channels, O(log N) Brent-Kung/Kogge-Stone waveguide prefix carry, "
-                "hierarchical 32b/64b ALU composition, and PML/ADI absorption eliminate resonant-wall "
-                "crosstalk while stabilizing sub-Alfvenic MHD and Jeans bus dynamics."
-            ),
-            baseline_packet=baseline_packet,
-            baseline_context=baseline_context,
-            candidate_packet=candidate_packet,
-            candidate_context=candidate_context,
-            measured_baseline_time_s=t_base_s,
-            measured_candidate_time_s=t_cand_s,
-            repeat_trial_group=rt_report["repeat_trial_group"],
-            experiments_root=Path(exp_root),
-            observatory_db_path=Path(obs_db),
-            register_in_observatory_db=register_in_observatory_db,
-        )
-        final_candidate_packet = export_details["candidate_packet"]
-        final_baseline_packet = export_details["baseline_packet"]
-        frontier_s_ver["sol_change_handoff"] = handoff.to_dict()
 
         return STWMWavefrontEpisodeRecord(
             experiment_id=experiment_id,

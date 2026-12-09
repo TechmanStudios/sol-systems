@@ -298,115 +298,52 @@ class SolEdgeSwarmCohomologyGate:
                 "gps_or_mocap_required": False,
             }
         )
-        manifest_digest = digest_data(
-            {"schema": "capability_manifest", "run_id": effective_run_id, "option_id": option_id}
-        )
-        plan_digest = digest_data(
-            {
+        from .k_omega_kernel import build_k_omega_four_event_chain
+
+        chain = build_k_omega_four_event_chain(
+            cycle_run_id=effective_run_id,
+            occurred_at=ts,
+            policy_enum=policy_status,
+            manifest_payload={"schema": "capability_manifest", "run_id": effective_run_id, "option_id": option_id},
+            plan_payload={
                 "schema": "experiment_plan",
                 "run_id": effective_run_id,
                 "cycle_index": int(cycle_index),
                 "option_id": option_id,
-            }
-        )
-        proposal_digest = digest_data(
-            {
+            },
+            proposal_payload={
                 "schema": "proposal",
                 "run_id": effective_run_id,
                 "cycle_index": int(cycle_index),
                 "option_id": option_id,
                 "payload": payload_seed,
-            }
-        )
-        evidence_digest = digest_data(
-            {
+            },
+            evidence_payload={
                 "schema": "evidence",
                 "run_id": effective_run_id,
                 "cycle_index": int(cycle_index),
                 "option_id": option_id,
                 "payload": payload_seed,
-            }
-        )
-        decision_digest = digest_data(
-            {
+            },
+            decision_payload={
                 "schema": "policy_decision",
                 "run_id": effective_run_id,
                 "cycle_index": int(cycle_index),
                 "option_id": option_id,
                 "status": policy_status.value,
                 "payload": payload_seed,
-            }
-        )
-
-        ev1 = create_runtime_event(
-            event_id=f"event:swarm-c{cycle_index}:run-opened",
-            run_id=effective_run_id,
-            sequence_number=1,
-            event_type=EventType.RUN_OPENED,
-            occurred_at=ts,
-            payload=RunOpenedPayload(
-                experiment_plan_digest=plan_digest,
-                capability_manifest_digest=manifest_digest,
+            },
+            event_ids=(
+                f"event:swarm-c{cycle_index}:run-opened",
+                f"event:swarm-c{cycle_index}:proposal-recorded",
+                f"event:swarm-c{cycle_index}:evidence-recorded",
+                f"event:swarm-c{cycle_index}:policy-decision-recorded",
             ),
-            previous_event_digest=None,
         )
-        ev2 = create_runtime_event(
-            event_id=f"event:swarm-c{cycle_index}:proposal-recorded",
-            run_id=effective_run_id,
-            sequence_number=2,
-            event_type=EventType.PROPOSAL_RECORDED,
-            occurred_at=ts,
-            payload=ProposalRecordedPayload(
-                proposal_digest=proposal_digest,
-                experiment_plan_digest=plan_digest,
-                capability_manifest_digest=manifest_digest,
-            ),
-            previous_event_digest=ev1.event_digest,
-        )
-        ev3 = create_runtime_event(
-            event_id=f"event:swarm-c{cycle_index}:evidence-recorded",
-            run_id=effective_run_id,
-            sequence_number=3,
-            event_type=EventType.EVIDENCE_RECORDED,
-            occurred_at=ts,
-            payload=EvidenceRecordedPayload(
-                evidence_digest=evidence_digest,
-                proposal_digest=proposal_digest,
-                experiment_plan_digest=plan_digest,
-                capability_manifest_digest=manifest_digest,
-            ),
-            previous_event_digest=ev2.event_digest,
-        )
-        ev4 = create_runtime_event(
-            event_id=f"event:swarm-c{cycle_index}:policy-decision-recorded",
-            run_id=effective_run_id,
-            sequence_number=4,
-            event_type=EventType.POLICY_DECISION_RECORDED,
-            occurred_at=ts,
-            payload=PolicyDecisionRecordedPayload(
-                policy_decision_digest=decision_digest,
-                policy_status=policy_status,
-                proposal_digest=proposal_digest,
-                evidence_digest=evidence_digest,
-            ),
-            previous_event_digest=ev3.event_digest,
-        )
-
-        events = (ev1, ev2, ev3, ev4)
-        replayed = replay_events(events)
-        state_digest = str(replayed.state_digest)
-        serialized_events = [
-            {
-                "event_id": str(ev.event_id),
-                "run_id": str(ev.run_id),
-                "sequence_number": int(ev.sequence_number),
-                "event_type": str(ev.event_type.value),
-                "occurred_at": ev.occurred_at.isoformat(),
-                "previous_event_digest": str(ev.previous_event_digest) if ev.previous_event_digest else None,
-                "event_digest": str(ev.event_digest),
-            }
-            for ev in events
-        ]
+        events = chain.events
+        state_digest = chain.state_digest
+        serialized_events = chain.serialize_events(include_occurred_at=True)
+        ev4 = events[-1]
 
         return SwarmCohomologyCycleAuditResult(
             cycle_index=int(cycle_index),

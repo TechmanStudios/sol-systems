@@ -12,7 +12,8 @@
 - Promoted Pure-Wave Hardware & Compilers: [`sol/pure_wave/`](sol/pure_wave/) (`hybrid_subsystem_framework.py`, `logos_compiler.py`, `lumina_compiler.py`)
 - Agentic Domain Space & Single-Gateway Tool (`sol_csm_domain_step`): [`sol-continuum/sol_continuum/csm_domain.py`](sol-continuum/sol_continuum/csm_domain.py)
 - Canonical $\partial_{\text{edge}}$ Ledger Kernel: [`sol-decide/sol_decide/delivery/governance_ledger.py`](sol-decide/sol_decide/delivery/governance_ledger.py)
-- Machine-Verified Test Suites: [`sol/tests/csm/test_sol_csm_unified_backends.py`](sol/tests/csm/test_sol_csm_unified_backends.py), [`tests/test_csm_omega_law_and_domain.py`](tests/test_csm_omega_law_and_domain.py)
+- Phase-2 Parameterized Two-Cycle Boundary Kernel ($\mathcal{K}_\Omega$ & $\mathcal{I}_1$–$\mathcal{I}_5$): [`sol-decide/sol_decide/interop/k_omega_kernel.py`](sol-decide/sol_decide/interop/k_omega_kernel.py)
+- Machine-Verified Test Suites: [`sol/tests/csm/test_sol_csm_unified_backends.py`](sol/tests/csm/test_sol_csm_unified_backends.py), [`tests/test_csm_omega_law_and_domain.py`](tests/test_csm_omega_law_and_domain.py), [`tests/test_k_omega_boundary_kernel.py`](tests/test_k_omega_boundary_kernel.py)
 
 ---
 
@@ -90,7 +91,8 @@ Applying $\Omega_{\text{CSM}}$ across `G:\sol-systems` collapsed redundant code 
 | **`GovernanceCourtLedger` (`sol-decide`)** | Repeated ~210-LOC Frontier 2-cycle SQL persistence methods (`6,130` LOC) | Unified `_record_csm_two_cycle_frontier_episode` $\partial_{\text{edge}}$ kernel (`5,291` LOC) | **`-839` net LOC**; `100%` bit-exact SHA-256 `ledger_entry_digest` parity |
 | **Venue 5 Pure-Wave Stack (`sol`)** | Production compilers stranded in `sol/scratch/` via path loaders | Promoted to first-class [`sol/pure_wave/`](sol/pure_wave/) package + 19-LOC `scratch/` shims | **`0` production reliance on `scratch/`**; all `96` legacy scratch scripts intact |
 | **3 Compute Substrates (`sol/csm/`)** | Disconnected `SOLEngine`, `sol/kernel`, and `WideWord`/`SovereignRuntime` | Unified [`UnifiedCSMBackendRegistry`](sol/csm/backends.py) (`discrete_wave_rk4`, `riemannian_sheaf_kernel`, `wideword_waveguide_shadow`) | **1 uniform backend lifecycle & digest contract** across all 3 engines |
-| **Agentic Tool Surface (`sol-continuum`)** | `13` separate tool schemas (`22,591` JSON chars) | [`CSM_UNIFIED_TOOL_DECLARATIONS`](sol-continuum/sol_continuum/csm_domain.py) (`sol_csm_domain_step`: `1,646` JSON chars) + all `13` legacy tools preserved | **`92.71%` prompt-schema reduction** (`13 -> 1` unified gateway) |
+| **Agentic Tool Surface (`sol-continuum`)** | `13` separate tool schemas (`22,591` JSON chars) | [`CSM_UNIFIED_TOOL_DECLARATIONS`](sol-continuum/sol_continuum/csm_domain.py) (`sol_csm_domain_step` incl. `k_omega_kernel` mode) + all `13` legacy tools preserved | **`>92%` prompt-schema reduction** (`13 -> 1` unified gateway) |
+| **Phase-2 Interop Bridges (`sol-decide/interop/`)** | `12` repeat-trial builders in `sol_change_producer.py` + duplicated `4+4` `sol-edge` chains, Interactions telemetry, & Observatory bundle compilers across `11` Frontier bridges (`P–Z`) | Consolidated onto [`k_omega_kernel.py`](sol-decide/sol_decide/interop/k_omega_kernel.py) (`KOmegaBoundaryKernel`, `_run_k_omega_repeat_trial_suite`, `compile_k_omega_two_cycle_bundle`, `compile_k_omega_xyz_episode`) | **`-3,619` lines removed from bridges/producer (`-2,126` net LOC in `interop/`)**; `100.000%` bit-exact SHA-256 `sol-edge` & `repeat_trial_group` parity |
 
 ---
 
@@ -110,3 +112,16 @@ Following the `gemini-4-carbon` wire upgrade across `sol-llm`, `sol-holo`, `sol-
   3. **$\mathcal{I}_3$ (Non-Mutating $\Sigma_{ABC}$ Sandwich & Sacred Core Conservation):** Exact post-rollout state restoration and `0.0` core $L_2$ drift (`d0a80462...`).
   4. **$\mathcal{I}_4$ (Monotonic Lyapunov Contraction & Minimax Gate):** `ELIGIBLE` $\iff (\Delta \mathcal{V}_{\text{CSM}} < 0) \land (E_{\text{obs}}^{(1)} = 0) \land (E_{\text{mass}}^{(1)} = 0) \land (m(\tau^*) > 0) \land \mathcal{I}_3$.
   5. **$\mathcal{I}_5$ (Structural Fail-Closed $\bot$-Clamping $\pi_\bot$):** Terminal boundary projection clamping `allow_production_execution <- False` and `authorized_claimed <- False` outside plugin write scope.
+
+---
+
+## 5. Phase-2 Execution: Parameterized Two-Cycle Boundary Kernel Consolidation ($\mathcal{K}_\Omega$)
+
+Implementing the Session #13 blueprint directly on `main` realized $\mathcal{K}_\Omega$ as a first-class production kernel in [`sol-decide/sol_decide/interop/k_omega_kernel.py`](sol-decide/sol_decide/interop/k_omega_kernel.py) (with canonical shim [`sol-holo/subsystems/sol_decide_interop/k_omega_kernel.py`](sol-holo/subsystems/sol_decide_interop/k_omega_kernel.py) and single-gateway mode `sol_csm_domain_step(mode="k_omega_kernel")`):
+
+1. **Machine-Verified $\mathcal{I}_1$–$\mathcal{I}_5$ Corpus (`corpus_digest: sha256:25db0cf36757e1439261981d92b33608c309210b903a6570bf5e1fc927ec6902`):**
+   - `KOmegaBoundaryKernel.verify_plugin_pair(...)` certifies exact Cycle-0 Prefix Invariance ($\partial D_0 / \partial u \equiv 0$) and Cycle-1 bifurcation across constructive plugins (`csm_sheaf_wave`, `stwm_waveguide`).
+   - Adversarial plugins `rogue_authority_escalation` (attempting to smuggle `allow_production_execution=True`, `authorized_claimed=True`, `production_mutation_allowed=True`) and `stagnant_non_contracting` ($\Delta \mathcal{V}_{\text{CSM}} \ge 0$, $m(\tau^*) < 0$) machine-verify unconditional $\mathcal{I}_5$ $\pi_\bot$-clamping to `False` and $\mathcal{I}_4$ fail-closed `QUARANTINE`.
+2. **Whole-Interop Consolidation (`-3,619` Boilerplate Lines Collapsed Across `12` Modules, `100.000%` Digest Parity):**
+   - **`sol_change_producer.py` (`-1,317` net LOC):** Unified all `12` `run_*_repeat_trial_suite` functions onto `_run_k_omega_repeat_trial_suite`, verified bit-for-bit against pre-refactor SHA-256 `repeat_trial_group` lockfiles across all `12` suites.
+   - **All `11` Frontier Bridges `P–Z` (`-2,302` net LOC across `swarm_cohomology`, `umok_edge`, `mitotic_foliation`, `stwm_wavefront`, `rsi_compiler_governance`, `hcam_shard_consensus`, `waveguide_simd_pipeline`, `burnin_attestation`, `entangled_cadence_wavefront`, `waveguide_channel_staging`, `sovereign_court_lockdown`):** Factored `4+4` `sol-edge` chain construction, live/offline `gemini-4-carbon` structured telemetry elicitation, `SolLensPacketV02` compilation, $\mathcal{I}_5$ $\pi_\bot$-clamping, and `sol-change` Observatory handoff into `k_omega_kernel.py` with **`100.000%` bit-exact SHA-256 `sol-edge` chain and summary digest parity** (`-51,422` cumulative net LOC removed across Phase-1 + Phase-2).

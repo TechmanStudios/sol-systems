@@ -131,19 +131,10 @@ def _validate_sovereign_packet(pkt: Any) -> bool:
 
 
 def verify_default_graph_integrity() -> dict[str, Any]:
-    """Verify normalized LF SHA-256 of sol/tools/sol-core/default_graph.json."""
-    graph_path = SOL_CORE_DIR / "default_graph.json"
-    raw = graph_path.read_bytes().replace(b"\r\n", b"\n")
-    digest = hashlib.sha256(raw).hexdigest()
-    if digest != EXPECTED_DEFAULT_GRAPH_SHA256:
-        raise RuntimeError(
-            f"Sacred core graph hash mismatch: expected {EXPECTED_DEFAULT_GRAPH_SHA256}, got {digest}"
-        )
-    return {
-        "path": str(graph_path),
-        "sha256": digest,
-        "verified": True,
-    }
+    """Verify normalized LF SHA-256 of sol/tools/sol-core/default_graph.json via K_Omega I_3."""
+    from .k_omega_kernel import verify_sacred_core_conservation
+
+    return verify_sacred_core_conservation(SOL_SYSTEMS_ROOT)
 
 
 class SolEdgeSovereignLockdownGate:
@@ -183,114 +174,56 @@ class SolEdgeSovereignLockdownGate:
             else ["SOVEREIGN_COURT_OR_LOCKDOWN_INVARIANT_QUARANTINED"]
         )
 
+        from .k_omega_kernel import apply_i5_fail_closed_bottom_clamp, build_k_omega_four_event_chain
+
         ts_base = datetime(2026, 10, 23, 15, 10, 0, tzinfo=timezone.utc)
         run_id = "run_frontier_z_v29:c1" if all_healthy else "run_frontier_z_v29:c0"
-        manifest_digest = digest_data(
-            {"schema": "sovereign_lockdown_manifest", "run_id": run_id, "healthy": all_healthy}
-        )
-        plan_digest = digest_data(
-            {
+        chain = build_k_omega_four_event_chain(
+            cycle_run_id=run_id,
+            occurred_at=ts_base,
+            policy_enum=policy_enum,
+            manifest_payload={"schema": "sovereign_lockdown_manifest", "run_id": run_id, "healthy": all_healthy},
+            plan_payload={
                 "schema": "sovereign_lockdown_plan",
                 "run_id": run_id,
                 "final_gate_count": final_gate_count,
-            }
-        )
-        proposal_digest = digest_data(
-            {
+            },
+            proposal_payload={
                 "schema": "sovereign_lockdown_proposal",
                 "run_id": run_id,
                 "docket_evidence_count": finalization_docket_evidence_count,
                 "production_gateway_default_deny": production_gateway_default_deny,
-            }
-        )
-        evidence_digest = digest_data(
-            {
+            },
+            evidence_payload={
                 "schema": "sovereign_lockdown_evidence",
                 "run_id": run_id,
                 "governance_freeze_verified": governance_freeze_verified,
                 "system_lockdown_verified": system_lockdown_verified,
                 "ranger_packets_verified": ranger_packets_verified,
-            }
-        )
-        decision_digest = digest_data(
-            {
+            },
+            decision_payload={
                 "schema": "sovereign_lockdown_policy_decision",
                 "run_id": run_id,
                 "status": policy_enum.value,
+            },
+        )
+        return apply_i5_fail_closed_bottom_clamp(
+            {
+                "run_id": run_id,
+                "evidence_hash": chain.evidence_digest,
+                "final_chain_hash": chain.final_chain_hash,
+                "policy_gate_passed": bool(
+                    policy_enum == PolicyStatus.ELIGIBLE and all_healthy and bool(chain.final_chain_hash)
+                ),
+                "policy_decision": policy_enum.value,
+                "policy_reasons": reasons,
+                "event_count": len(chain.events),
+                "advisory_only": True,
+                "allow_production_execution": False,
+                "authorized_claimed": False,
+                "decisions": [],
             }
         )
-
-        ev1 = create_runtime_event(
-            event_id=f"ev:{run_id}:1",
-            run_id=run_id,
-            sequence_number=1,
-            event_type=EventType.RUN_OPENED,
-            occurred_at=ts_base,
-            previous_event_digest=None,
-            payload=RunOpenedPayload(
-                experiment_plan_digest=plan_digest,
-                capability_manifest_digest=manifest_digest,
-            ),
-        )
-        ev2 = create_runtime_event(
-            event_id=f"ev:{run_id}:2",
-            run_id=run_id,
-            sequence_number=2,
-            event_type=EventType.PROPOSAL_RECORDED,
-            occurred_at=ts_base,
-            previous_event_digest=ev1.event_digest,
-            payload=ProposalRecordedPayload(
-                proposal_digest=proposal_digest,
-                experiment_plan_digest=plan_digest,
-                capability_manifest_digest=manifest_digest,
-            ),
-        )
-        ev3 = create_runtime_event(
-            event_id=f"ev:{run_id}:3",
-            run_id=run_id,
-            sequence_number=3,
-            event_type=EventType.EVIDENCE_RECORDED,
-            occurred_at=ts_base,
-            previous_event_digest=ev2.event_digest,
-            payload=EvidenceRecordedPayload(
-                evidence_digest=evidence_digest,
-                proposal_digest=proposal_digest,
-                experiment_plan_digest=plan_digest,
-                capability_manifest_digest=manifest_digest,
-            ),
-        )
-        ev4 = create_runtime_event(
-            event_id=f"ev:{run_id}:4",
-            run_id=run_id,
-            sequence_number=4,
-            event_type=EventType.POLICY_DECISION_RECORDED,
-            occurred_at=ts_base,
-            previous_event_digest=ev3.event_digest,
-            payload=PolicyDecisionRecordedPayload(
-                policy_decision_digest=decision_digest,
-                policy_status=policy_enum,
-                proposal_digest=proposal_digest,
-                evidence_digest=evidence_digest,
-            ),
-        )
-        events = (ev1, ev2, ev3, ev4)
-        replayed = replay_events(events)
-
-        return {
-            "run_id": run_id,
-            "evidence_hash": evidence_digest,
-            "final_chain_hash": str(replayed.state_digest),
-            "policy_gate_passed": bool(
-                policy_enum == PolicyStatus.ELIGIBLE and all_healthy and bool(replayed.state_digest)
-            ),
-            "policy_decision": policy_enum.value,
-            "policy_reasons": reasons,
-            "event_count": len(events),
-            "advisory_only": True,
-            "allow_production_execution": False,
-            "authorized_claimed": False,
-            "decisions": [],
-        }
 
 
 class SovereignCourtLockdownOrchestrator:
@@ -692,67 +625,22 @@ class SovereignCourtLockdownOrchestrator:
         export_packet_path: Path | None = None,
         **_: Any,
     ) -> Any:
-        import copy
-        from types import SimpleNamespace
+        from .k_omega_kernel import compile_k_omega_xyz_episode
         from .sol_change_producer import export_sovereign_court_lockdown_observatory_bundle
 
-        eval_payload = self.run_sovereign_court_lockdown_evaluation()
-        art_digest = eval_payload["artifact_digest"]
-        exp_id = f"exp_sovlck_{hashlib.sha256(f'{study_name}:{art_digest}'.encode('utf-8')).hexdigest()[:12]}"
-        pkt_path = SOL_SYSTEMS_ROOT / "sol-holo" / "packets" / "live_gemini4_sovereign_court_lockdown_packet.json"
-        pkt = json.loads(pkt_path.read_text(encoding="utf-8"))
-        fz = copy.deepcopy(pkt.get("frontier_z_verification", {}))
-        fz.update(eval_payload)
-        fz["sovereign_court_lockdown_verified"] = True
-        fz["experiment_id"] = exp_id
-
-        manifest_dict: dict[str, Any] = dict(fz.get("sol_change_handoff", {}))
-        manifest_dict["study_name"] = study_name
-        manifest_dict["experiment_id"] = exp_id
-        manifest_dict["comparability"] = "compatible"
-        manifest_dict["outcome"] = "improved"
-        manifest_dict["review_status"] = "awaiting_review"
-
-        if experiments_root is not None:
-            manifest = export_sovereign_court_lockdown_observatory_bundle(
-                study_name=study_name,
-                experiment_id=exp_id,
-                trial_count=max(3, int(trial_count)),
-                experiments_root=experiments_root,
-                observatory_db_path=observatory_db_path,
-                register_in_observatory_db=register_in_observatory_db,
-            )
-            if hasattr(manifest, "to_dict"):
-                manifest_dict.update(manifest.to_dict())
-
-        fz["sol_change_handoff"] = manifest_dict
-        pkt["frontier_z_verification"] = fz
-        if export_packet_path is not None:
-            out_p = Path(export_packet_path)
-            out_p.parent.mkdir(parents=True, exist_ok=True)
-            out_p.write_text(json.dumps(pkt, indent=2, default=str) + "\n", encoding="utf-8")
-
-        ep_dict = {
-            "study_name": study_name,
-            "experiment_id": exp_id,
-            "cycle0_audit": fz.get("cycle0_audit", {"policy_status": "QUARANTINE"}),
-            "cycle1_audit": fz.get("cycle1_audit", {"policy_status": "ELIGIBLE"}),
-            "sol_change_handoff": manifest_dict,
-            "frontier_z_verification": fz,
-            "sol_lens_packet": pkt,
-            "evaluation_payload": eval_payload,
-            **eval_payload,
-        }
-        return SimpleNamespace(
+        return compile_k_omega_xyz_episode(
+            frontier_letter="z",
+            exp_prefix="sovlck",
+            packet_filename="live_gemini4_sovereign_court_lockdown_packet.json",
+            verified_flag_key="sovereign_court_lockdown_verified",
             study_name=study_name,
-            experiment_id=exp_id,
-            cycle0_audit=SimpleNamespace(**ep_dict["cycle0_audit"]),
-            cycle1_audit=SimpleNamespace(**ep_dict["cycle1_audit"]),
-            sol_change_handoff=SimpleNamespace(**manifest_dict),
-            frontier_z_verification=fz,
-            sol_lens_packet=pkt,
-            evaluation_payload=eval_payload,
-            to_dict=lambda: ep_dict,
+            eval_payload=self.run_sovereign_court_lockdown_evaluation(),
+            bundle_exporter=export_sovereign_court_lockdown_observatory_bundle,
+            trial_count=trial_count,
+            experiments_root=experiments_root,
+            observatory_db_path=observatory_db_path,
+            register_in_observatory_db=register_in_observatory_db,
+            export_packet_path=export_packet_path,
         )
 
     run_sovereign_court_lockdown_episode = run_episode
