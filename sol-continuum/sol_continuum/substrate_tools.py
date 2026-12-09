@@ -685,6 +685,70 @@ SUBSTRATE_TOOL_DECLARATIONS: list[dict[str, Any]] = [
             "required": ["prism_dimension"],
         },
     },
+    {
+        "type": "function",
+        "name": "sol_project_personal_phase_plasticity",
+        "description": (
+            "Tool #13 (Personal Data Spatiality, Engagement Cadence & Phase Plasticity Bridge across the "
+            "SOL Sacred Core): transduces user-supplied stream-of-consciousness text and telemetry into "
+            "6D Spectral-Wavelet Prism features and 3D decollided coordinates [-2, 2]^3 (Law A), synchronizes "
+            "Option A engagement cadence (logarithmic Wake RK4 steps in [20, 80] for <30 min and automatic "
+            "DreamCycle consolidation for >=30 min or session close, guarded by CadenceAutonomyGuard) (Law B), "
+            "applies battery-safe phase plasticity (|Delta phi| <= 0.05, zero-mean psi_bias on non-battery nodes, "
+            "incident metaplastic edge weights and b_charge offsets on battery nodes) (Law B), audits H^1 sheaf "
+            "cohomological alignment across user priors and agentic capabilities (Law C), and dual-syncs the "
+            "embedded 'personal_fibre_state' in memory_graph.json with the dedicated per-user profile "
+            "personal_plasticity_profile.json (including SOL Engine manifestation node spawning, pruning, "
+            "and inter-manifestation wormhole tunneling)."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "user_text": {
+                    "type": "string",
+                    "description": "User-supplied text or stream-of-consciousness insight to project across the 140-node Sacred Core.",
+                },
+                "user_id": {
+                    "type": "string",
+                    "description": "Unique identifier for the user profile and SOL Engine manifestation (default 'bryan_sovereign_user').",
+                },
+                "interaction_timestamps_sec": {
+                    "type": "array",
+                    "items": {"type": "number"},
+                    "description": "Wall-clock interaction timestamps in seconds for Option A engagement cadence mapping.",
+                },
+                "session_closed": {
+                    "type": "boolean",
+                    "description": "When true (or when latest inter-turn interval >= 1800s), triggers hippocampal DreamCycle consolidation.",
+                },
+                "max_phase_delta": {
+                    "type": "number",
+                    "description": "Maximum per-step phase adjustment bound |Delta phi| in radians (default 0.05).",
+                },
+                "prism_dimension": {
+                    "type": "integer",
+                    "description": "Embedding dimension for 6D Spectral-Wavelet Prism transduction (default 1536).",
+                },
+                "enable_wormhole_tunneling": {
+                    "type": "boolean",
+                    "description": "Whether to execute inter-manifestation wormhole tunneling and multi-agent error-suppression verification (default true).",
+                },
+                "inject_alignment_conflict": {
+                    "type": "boolean",
+                    "description": "Synthetic test flag to inject a Cycle-0 H^1 sheaf cohomological conflict between user constraints and agentic capabilities (default false).",
+                },
+                "auto_reconcile": {
+                    "type": "boolean",
+                    "description": "When true, automatically reconciles Cycle-0 sheaf conflicts; when false, returns QUARANTINE on conflict (default true).",
+                },
+                "inject_unsafe_autonomy_flag": {
+                    "type": "boolean",
+                    "description": "Synthetic test flag to verify fail-closed CadenceAutonomyGuard rejection on unsafe production overwrite flags (default false).",
+                },
+            },
+            "required": ["user_text"],
+        },
+    },
 ]
 
 
@@ -865,6 +929,8 @@ class SubstrateToolSandbox:
             "sol_run_rsi_inventor_and_level_chambers": self.sol_run_rsi_inventor_and_level_chambers,
             "sol_audit_synthesis_counterexamples_and_daosoft_bridge": self.sol_audit_synthesis_counterexamples_and_daosoft_bridge,
             "sol_audit_sheaf_cohomology": self.sol_audit_synthesis_counterexamples_and_daosoft_bridge,
+            "sol_project_personal_phase_plasticity": self.sol_project_personal_phase_plasticity,
+            "project_personal_phase_plasticity": self.sol_project_personal_phase_plasticity,
             "sol_run_whole_engine_sigma_abc_cascade": self.sol_run_whole_engine_sigma_abc_cascade,
             "run_whole_engine_sigma_abc_cascade": self.sol_run_whole_engine_sigma_abc_cascade,
         }
@@ -904,6 +970,8 @@ class SubstrateToolSandbox:
             canonical_name = "sol_query_kb_hippocampus_and_compile_concepts"
         elif name == "sol_audit_spectral_prism_collapse":
             canonical_name = "sol_run_exciton_snowball_and_paper_synthesis"
+        elif name == "project_personal_phase_plasticity":
+            canonical_name = "sol_project_personal_phase_plasticity"
         else:
             canonical_name = name
         self.results_by_tool[canonical_name] = result
@@ -2841,6 +2909,58 @@ class SubstrateToolSandbox:
 
     sol_audit_sheaf_cohomology = sol_audit_synthesis_counterexamples_and_daosoft_bridge
 
+    def sol_project_personal_phase_plasticity(
+        self,
+        user_text: str = (
+            "The sacred core can be adjusted based on user-supplied information and data "
+            "spatiality that conforms to the cycle of user engagement while maintaining "
+            "phase plasticity mapped across the core from the supplied user data in order "
+            "to sustain alignment toward unique user interaction and agentic system capabilities."
+        ),
+        user_id: str = "bryan_sovereign_user",
+        user_telemetry: list[float] | None = None,
+        interaction_timestamps_sec: list[float] | None = None,
+        session_closed: bool = False,
+        max_phase_delta: float = 0.05,
+        prism_dimension: int = 1536,
+        enable_wormhole_tunneling: bool = True,
+        inject_alignment_conflict: bool = False,
+        auto_reconcile: bool = True,
+        inject_unsafe_autonomy_flag: bool = False,
+        persistence_dir: str | Path | None = None,
+        restore_engine_baseline: bool = True,
+        **_kwargs: Any,
+    ) -> dict[str, Any]:
+        """Tool #13: Personal Data Spatiality, Engagement Cadence & Phase Plasticity Bridge across the SOL Sacred Core."""
+        from sol_continuum.personal_phase_plasticity import (
+            project_personal_phase_plasticity,
+        )
+
+        res = project_personal_phase_plasticity(
+            self.repo_root,
+            user_text=str(
+                user_text
+                or "The sacred core can be adjusted based on user-supplied information and data spatiality."
+            ),
+            user_id=str(user_id or "bryan_sovereign_user"),
+            user_telemetry=user_telemetry,
+            interaction_timestamps_sec=interaction_timestamps_sec,
+            session_closed=bool(session_closed),
+            max_phase_delta=float(max_phase_delta),
+            prism_dimension=int(prism_dimension),
+            enable_wormhole_tunneling=bool(enable_wormhole_tunneling),
+            inject_alignment_conflict=bool(inject_alignment_conflict),
+            auto_reconcile=bool(auto_reconcile),
+            inject_unsafe_autonomy_flag=bool(inject_unsafe_autonomy_flag),
+            persistence_dir=Path(persistence_dir) if persistence_dir is not None else None,
+            engine=self.engine,
+            restore_engine_baseline=bool(restore_engine_baseline),
+        )
+        res["subsystem"] = "Personal_Data_Spatiality_Cadence_And_Phase_Plasticity_Bridge"
+        return res
+
+    project_personal_phase_plasticity = sol_project_personal_phase_plasticity
+
     def sol_run_whole_engine_sigma_abc_cascade(
         self,
         counterfactual_quench_basins: list[str] | int | str | None = None,
@@ -3003,6 +3123,10 @@ class SubstrateToolSandbox:
         kb_comp = self.results_by_tool.get("sol_query_kb_hippocampus_and_compile_concepts", {})
         rsi_inv = self.results_by_tool.get("sol_run_rsi_inventor_and_level_chambers", {})
         audit_dao = self.results_by_tool.get("sol_audit_synthesis_counterexamples_and_daosoft_bridge", {})
+        pers_plast = self.results_by_tool.get("sol_project_personal_phase_plasticity", {})
+        pers_dual = pers_plast.get("dual_persistence_and_manifestation") or {}
+        pers_wh = pers_dual.get("wormhole_tunnel_report") or {}
+        pers_err = pers_wh.get("agent_network_error_scaling") or {}
 
         immutable_ok, graph_sha = verify_sacred_core_graph_sha256(self.repo_root)
         expr_dict = synth.get("simplified_expressions", {})
@@ -3231,6 +3355,15 @@ class SubstrateToolSandbox:
                 and v3_sigma_ok
                 and v4_sigma_ok
                 and v5_sigma_ok
+            ),
+            "personal_phase_plasticity_verified": bool(
+                pers_plast.get("verified", True)
+            ),
+            "personal_dual_persistence_synced": bool(
+                pers_dual.get("dual_sync_verified", True)
+            ),
+            "personal_wormhole_error_suppression_ratio": float(
+                pers_err.get("error_suppression_ratio", 1.0)
             ),
             "sacred_core_graph_immutable": bool(immutable_ok),
             "sacred_core_graph_sha256": graph_sha,

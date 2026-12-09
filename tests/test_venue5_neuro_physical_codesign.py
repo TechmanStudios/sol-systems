@@ -678,8 +678,8 @@ def test_venue5_cycle0_pushback_sol_cert_v2_replay_tamper_rejection_and_substrat
     tampered_core["sacred_core_graph_sha256"] = "f" * 64
     assert verify_sol_cert_v2_integrity(tampered_core) is False
 
-    # 4. 12-Tool SubstrateToolSandbox integration (Tools #4, #6, #11) + JSON NaN-free serialization
-    assert len(SUBSTRATE_TOOL_DECLARATIONS) == 12
+    # 4. 13-Tool SubstrateToolSandbox integration (Tools #4, #6, #11, #13) + JSON NaN-free serialization
+    assert len(SUBSTRATE_TOOL_DECLARATIONS) == 13
     sandbox = SubstrateToolSandbox(repo_root=_REPO_ROOT)
 
     res4 = sandbox.execute_tool(
@@ -2676,7 +2676,7 @@ def test_venue4_sigma_abc_spectral_prism_collapse_and_adversarial_embedding_audi
         assert reg["decollided_3d_l2_distance"] >= 1.264911
 
     # 2. SubstrateToolSandbox Turn 1 (auto_decollide=False -> QUARANTINE)
-    assert len(SUBSTRATE_TOOL_DECLARATIONS) == 12
+    assert len(SUBSTRATE_TOOL_DECLARATIONS) == 13
     sandbox = SubstrateToolSandbox(repo_root=_REPO_ROOT)
 
     res_turn1 = sandbox.execute_tool(
@@ -3062,7 +3062,7 @@ def test_whole_engine_sigma_abc_hardening_and_adversarial_stress_suite() -> None
     _ensure_venue5_paths(_REPO_ROOT)
     from lumina_compiler import LuminaCompiler
 
-    assert len(SUBSTRATE_TOOL_DECLARATIONS) == 12
+    assert len(SUBSTRATE_TOOL_DECLARATIONS) == 13
 
     prism_mod = _load_module_by_path(
         "sol_exciton_statistical_prism_test",
