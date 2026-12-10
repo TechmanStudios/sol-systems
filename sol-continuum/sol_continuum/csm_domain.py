@@ -109,6 +109,8 @@ CSM_UNIFIED_TOOL_DECLARATIONS: list[dict[str, Any]] = [
                         "'prove_omega_theorems' (machine-checked Theorems 1-3), 'unified_backends' (all 3 compute backends), "
                         "'k_omega_kernel' (Two-Cycle K_Omega boundary kernel & I_1-I_5 invariants), "
                         "'frontier_atlas' (26-Frontier A-Z & Google ADK synergy atlas), "
+                        "'adk_synergy' (execute 4-Layer Google ADK x SOL Engine Synergy pipeline), "
+                        "'prove_adk_synergy_theorems' (machine-checked Theorems 1-3 of Psi_{ADK-SOL}), "
                         "'superposition' (Venue 1), 'sheaf_firewall' (Venue 2), 'sleep_consolidation' (Venue 3), "
                         "'spectral_prism' (Venue 4), 'pure_wave_codesign' (Venue 5), 'personal_plasticity' (Tool #13), "
                         "or 'whole_engine_cascade' (5-Venue Sigma_ABC^(5))."
@@ -533,6 +535,29 @@ class CSMAgenticDomain:
             from sol_decide.interop.k_omega_kernel import get_frontier_a_to_z_atlas
 
             return get_frontier_a_to_z_atlas()
+        if key == "prove_adk_synergy_theorems":
+            from sol_continuum.adk_synergy import prove_adk_sol_synergy_theorems
+
+            return prove_adk_sol_synergy_theorems(repo_root=self.repo_root)
+        if key == "adk_synergy":
+            from sol_continuum.adk_synergy import SolAdkSynergyOrchestrator
+
+            prefer_live = bool(extra.pop("prefer_live_api", False))
+            user_id = str(extra.pop("user_id", "bryan"))
+            prompt = str(
+                extra.pop(
+                    "prompt",
+                    "Synthesize phase-locked spacecraft triad bus under CSM wave-sheaf governance.",
+                )
+            )
+            return (
+                SolAdkSynergyOrchestrator(
+                    repo_root=self.repo_root,
+                    prefer_live_api=prefer_live,
+                )
+                .run_episode(user_id=user_id, prompt=prompt)
+                .to_dict()
+            )
 
         sb = sandbox or SubstrateToolSandbox(repo_root=self.repo_root)
         route_map = {

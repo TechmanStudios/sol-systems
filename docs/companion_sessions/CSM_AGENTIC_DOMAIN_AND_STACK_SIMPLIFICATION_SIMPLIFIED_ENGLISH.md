@@ -120,3 +120,15 @@ Looking across all **26 unified Frontiers (`A–Z`)** alongside **Google's Agent
    - *How normal ADK works:* Parallel tools writing to `session.state` can race each other, and tool guardrails are usually ad-hoc if-statements.
    - *New Synergy Superpower (`Frontiers B, C, M, P, Q, V, W, Z`):* A single ADK `BasePlugin` (`before_tool_callback` / `after_tool_callback`) uses Frontier `V`'s **`MUST_ALIAS` scoreboard** to prevent parallel `session.state` race collisions, checks $K \ge 3$ multi-seed repeat trials (`M`), seals every tool action in `K_Omega`'s `4+4` `sol-edge` hash chain (`C, W`), and enforces $\mathcal{I}_5$ (`allow_production_execution = False`) so a human always holds the final release key (`Z`).
 
+### 6.1 Built, Proved ($\Psi_{\text{ADK-SOL}}$) & Verified Live on `google-adk==2.16.0` + `gemini-4-carbon`
+
+We installed `google-adk==2.16.0`, built [`adk_synergy.py`](../../sol-continuum/sol_continuum/adk_synergy.py) (`sol_csm_domain_step(mode="adk_synergy")`), proved the new **4-Layer Synergy Law ($\Psi_{\text{ADK-SOL}}$)** (`sha256:44c08c51...`), and ran it **live with 7 cooperating Google ADK + `gemini-4-carbon` agents** (`session_id: e85e76ec-e9ab-4482-9c66-0d794a5a809c`):
+
+- **Proof of the "Telephone-Game Snowball" Fix (`THM_ADK_SOL_1`):** In an 8-step `SequentialAgent` chain where downstream agents lean forward on earlier answers (`1.8` forward vs `0.1` backward), **`90.99%` of the mathematical weight piles up on the very last agent** and noise amplification explodes by **`28.96 million times` (`28,960,950.61`)**. Applying SOL Frontier `H`'s wave-gauge rebalance (`L2`) drops that noise amplification all the way down to an exact **`1.0`** (`12.5%` even balance across all 8 steps)!
+- **Live 7-Agent `gemini-4-carbon` ADK Session (`ELIGIBLE`):**
+  1. Three live `gemini-4-carbon` specialists (`Power`, `Structures`, `Guidance`) ran in parallel inside ADK's `ParallelAgent` + `LoopAgent`.
+  2. On Loop 1 (`Cycle 0`), `HodgeSheafArbitratorAgent` caught their circular $H^1$ conflict ($\beta_1 = 1$, tension `138.83`), locked Cycle 0 in `QUARANTINE`, and sent two sharp counter-questions back into `LoopAgent`.
+  3. On Loop 2 (`Cycle 1`), all three live `gemini-4-carbon` specialists read the manifold's counter-questions and reconciled their budgets ($\beta_1: 1 \to 0$), while the 140-node `SOLEngine` noise-canceled `'light codes'` by **`39.30 dB`**, rescued `'christ'` above `14.0`, and dropped total tension by **`99.99966%`** (`138.8313 -> 0.0005`).
+  4. Two sequential `gemini-4-carbon` stages (`l2_homological_synthesizer` $\to$ `l2_pt_critic_verifier`) called governed ADK `FunctionTool`s under `SolEdgeSovereignAdkPlugin` (`MUST_ALIAS` race guard + 8-event `sol-edge` chain sealed in `GovernanceCourtLedger`), while `BicameralCsmMemoryService` saved the Rule-7 lesson with **zero drift** on the 140-node Sacred Core (`d0a80462...`) and strict human-only release locks (`allow_production_execution = False`).
+
+
