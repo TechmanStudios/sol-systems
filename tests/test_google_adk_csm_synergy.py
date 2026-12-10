@@ -81,6 +81,13 @@ def test_psi_adk_sol_synergy_theorems_and_gateway_dispatch() -> None:
     assert holo_adk_synergy.SolAdkSynergyOrchestrator is SolAdkSynergyOrchestrator
     assert holo_adk_synergy.prove_adk_sol_synergy_theorems is prove_adk_sol_synergy_theorems
 
+    # Verify re-entrant execution inside an active asyncio event loop (as invoked by ADK FunctionTool)
+    async def _call_inside_running_loop() -> dict:
+        return sandbox.execute_tool("sol_csm_domain_step", {"mode": "prove_adk_synergy_theorems"})
+
+    in_loop_proofs = asyncio.run(_call_inside_running_loop())
+    assert in_loop_proofs["all_theorems_verified"] is True
+
 
 def test_offline_adk_4layer_pipeline_and_court_ledger_seal(tmp_path: Path) -> None:
     """
@@ -122,6 +129,41 @@ def test_offline_adk_4layer_pipeline_and_court_ledger_seal(tmp_path: Path) -> No
         assert integ.is_valid is True
         assert integ.total_runs_verified == 1
         assert integ.total_events_verified == 8
+    finally:
+        ledger.close()
+
+
+def test_diachronic_l3_rule7_system2_to_system1_reflex_and_peer_isolation(tmp_path: Path) -> None:
+    """
+    Verify diachronic `L3` Rule-7 Hippocampal warm-start reflex compilation:
+      - Session 1 (`bryan`, cold start): 2 loop iterations (`Cycle-0 QUARANTINE` -> `Cycle-1 ELIGIBLE`).
+      - Session 2 (`bryan`, warm start): 1 loop iteration (recalls consolidated Rule-7 Law with `0.0` Sacred Core drift).
+      - Session 3 (`isolated_guest`, peer isolation): 2 loop iterations (`0` cross-user leakage).
+      - All 3 runs hash-chain cleanly (`24` `sol-edge` events) in `GovernanceCourtLedger`.
+    """
+    shared_mem = BicameralCsmMemoryService(repo_root=_REPO_ROOT)
+    ledger_db = tmp_path / "diachronic_3run_court.sqlite"
+    orch = SolAdkSynergyOrchestrator(
+        repo_root=_REPO_ROOT,
+        prefer_live_api=False,
+        memory_service=shared_mem,
+    )
+
+    s1 = orch.run_episode(user_id="bryan", court_ledger_db_path=ledger_db, enable_diachronic_warm_start=True)
+    s2 = orch.run_episode(user_id="bryan", court_ledger_db_path=ledger_db, enable_diachronic_warm_start=True)
+    s3 = orch.run_episode(user_id="isolated_guest", court_ledger_db_path=ledger_db, enable_diachronic_warm_start=True)
+
+    assert (s1.loop_iterations, s2.loop_iterations, s3.loop_iterations) == (2, 1, 2)
+    assert s1.policy_status == s2.policy_status == s3.policy_status == "ELIGIBLE"
+    assert s2.delta_v_csm < -100.0
+    assert s2.sacred_core_graph_sha256 == SACRED_DEFAULT_GRAPH_SHA256
+
+    ledger = GovernanceCourtLedger(db_path=ledger_db)
+    try:
+        integ = ledger.verify_ledger_integrity()
+        assert integ.is_valid is True
+        assert integ.total_runs_verified == 3
+        assert integ.total_events_verified == 24
     finally:
         ledger.close()
 
@@ -240,3 +282,4 @@ def test_live_gemini_4_carbon_google_adk_4layer_synergy_session(tmp_path: Path) 
         assert integ.total_events_verified == 8
     finally:
         ledger.close()
+

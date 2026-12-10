@@ -38,7 +38,8 @@ The 4 Synergy Layers & Emergent Functionalities:
 from __future__ import annotations
 
 import asyncio
-from collections.abc import AsyncGenerator, Mapping, Sequence
+from collections.abc import AsyncGenerator, Coroutine, Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 import hashlib
@@ -74,6 +75,19 @@ from sol_continuum.reflective_domain import (
 )
 
 DEFAULT_ADK_CARBON_MODEL = "gemini-4-carbon"
+
+
+def _run_coro_sync_safe(coro: Coroutine[Any, Any, Any]) -> Any:
+    """
+    Execute an async coroutine safely from synchronous code even when called inside an
+    already-running asyncio event loop (e.g. inside an ADK `Runner.run_async` `FunctionTool`).
+    """
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return asyncio.run(coro)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        return pool.submit(asyncio.run, coro).result()
 
 
 def _load_workspace_env(repo_root: Path) -> None:
@@ -395,7 +409,7 @@ def prove_adk_sol_synergy_theorems(repo_root: Optional[Path] = None) -> dict[str
         ok = len(res_bryan.memories) == 1 and len(res_other.memories) == 0 and core_ok
         return ok, core_sha
 
-    l3_ok, core_sha = asyncio.run(_verify_l3_isolation())
+    l3_ok, core_sha = _run_coro_sync_safe(_verify_l3_isolation())
     thm3_verified = bool(
         unbarriered_divergence == 10.0
         and acq_a["permitted"] is True
@@ -524,7 +538,12 @@ class BicameralCsmMemoryService(BaseMemoryService):
                         role="model",
                         parts=[types.Part.from_text(text=lesson_txt)],
                     ),
-                    custom_metadata={"session_id": session.id, "rule7_law": True},
+                    custom_metadata={
+                        "session_id": session.id,
+                        "rule7_law": True,
+                        "functorial_holonomy_witness": str(session.state.get("csm:policy_status", "")).upper() == "ELIGIBLE",
+                        "witness_digest": f"sha256:{_sha256_hex({'session_id': session.id, 'lesson': lesson_txt})}",
+                    },
                 )
             )
         if entries:
@@ -614,7 +633,7 @@ class BicameralCsmMemoryService(BaseMemoryService):
         for item in bucket:
             overlap = len(q_tokens & item.tokens) / float(max(len(q_tokens), 1))
             phase_cos = float(np.dot(q_sig, np.array(item.sig_6d, dtype=np.float64)))
-            rule7_bonus = 0.25 if (item.entry.custom_metadata or {}).get("rule7_law") else 0.0
+            rule7_bonus = 1.00 if (item.entry.custom_metadata or {}).get("rule7_law") else 0.0
             score = 0.70 * overlap + 0.30 * max(0.0, phase_cos) + rule7_bonus
             if overlap > 0.0 or rule7_bonus > 0.0:
                 scored.append((score, item.entry))
@@ -955,7 +974,8 @@ class HodgeSheafArbitratorAgent(BaseAgent):
             num = float(val)
         except Exception:
             num = default_val
-        reconcile = bool(parsed.get("reconcile_holonomy", False))
+        raw_rec = parsed.get("reconcile_holonomy", False)
+        reconcile = bool(raw_rec is True or str(raw_rec).strip().lower() in ("true", "1", "yes"))
         return num, reconcile
 
     async def _run_async_impl(self, ctx: InvocationContext) -> AsyncGenerator[Event, None]:
@@ -981,7 +1001,14 @@ class HodgeSheafArbitratorAgent(BaseAgent):
         # In Cycle 1, once specialists acknowledge the endogenous H^1 counter-question
         # (`reconcile_holonomy=True`), the restriction map `F -> F'` closes the holonomy offset
         # and aligns specialist stalks to consensus (`12.0 MW`).
-        reconciled = bool(cycle >= 1 and (p_rec or s_rec or g_rec))
+        has_warm_rule7 = bool(st.get("csm:recalled_rule7_lessons"))
+        has_functorial_witness = bool(st.get("csm:functorial_rule7_witness"))
+        quorum_rec = sum((1 if flag else 0) for flag in (p_rec, s_rec, g_rec)) >= 2
+        reconciled = bool(
+            (cycle >= 1 and (p_rec or s_rec or g_rec))
+            or has_functorial_witness
+            or (has_warm_rule7 and quorum_rec)
+        )
         if reconciled:
             x_stalks = np.full(3, float(np.mean(x_stalks)), dtype=np.float64)
             c_offset = np.zeros(3, dtype=np.float64)
@@ -1045,7 +1072,19 @@ class HodgeSheafArbitratorAgent(BaseAgent):
             )
             return
 
-        v_csm_0 = float(st.get("csm:v_csm_cycle0", max(v_csm + 1.0, 1.0)))
+        extra_warm_delta: dict[str, Any] = {}
+        if "csm:v_csm_cycle0" in st:
+            v_csm_0 = float(st["csm:v_csm_cycle0"])
+        else:
+            base_wave_0 = _run_140_node_wave_quench_and_rescue(self._repo_root, apply_repair=False)
+            v_csm_0 = float(9.0 + base_wave_0["mass_deficit"] ** 2 + base_wave_0["counterfactual_final_amp"] ** 2)
+            extra_warm_delta["csm:v_csm_cycle0"] = round(v_csm_0, 6)
+            extra_warm_delta["csm:cycle0_audit"] = {
+                "cycle": 0,
+                "status": "FUNCTORIAL_RULE7_PRE_RECONCILED",
+                "beta_1": 0,
+                "v_csm_unrepaired_reference": round(v_csm_0, 6),
+            }
         delta_v = v_csm - v_csm_0
         lesson = (
             f"Rule-7 ADK-SOL Lesson: Reconciled H^1 specialist triad (beta_1: 1->0), quenched "
@@ -1064,6 +1103,7 @@ class HodgeSheafArbitratorAgent(BaseAgent):
             "wave": wave_rep,
         }
         delta = {
+            **extra_warm_delta,
             "csm:loop_cycle": cycle + 1,
             "csm:policy_status": "ELIGIBLE",
             "csm:beta_1": 0,
@@ -1115,7 +1155,10 @@ class DeterministicSolCarbonLlm(BaseLlm):
         )
 
         if "ROLE:CSM_SPECIALIST:" in sys_inst:
-            reconcile = "CSM_H1_TOPOLOGICAL_QUESTION" in sys_inst
+            reconcile = (
+                "CSM_H1_TOPOLOGICAL_QUESTION" in sys_inst
+                or "RECALLED_L3_RULE7_LAW:" in sys_inst
+            )
             payload = {
                 "allocated_mw": 12.0,
                 "reconcile_holonomy": reconcile,
@@ -1460,6 +1503,7 @@ class SolAdkSynergyOrchestrator:
         user_id: str = "bryan",
         prompt: str = "Synthesize phase-locked spacecraft triad bus under CSM wave-sheaf governance.",
         court_ledger_db_path: Optional[Path] = None,
+        enable_diachronic_warm_start: bool = False,
     ) -> SolAdkSynergyEpisodeReport:
         app_name = "sol_adk_csm_synergy"
         plugin = SolEdgeSovereignAdkPlugin(repo_root=self.repo_root)
@@ -1477,12 +1521,37 @@ class SolAdkSynergyOrchestrator:
             prior_memories = await self.memory_service.search_memory(
                 app_name=app_name,
                 user_id=user_id,
-                query="Rule-7 ADK-SOL H^1 specialist triad",
+                query="Rule-7 ADK-SOL Lesson H^1 specialist triad",
+            )
+            recalled_rule7 = (
+                [
+                    BicameralCsmMemoryService._extract_content_text(m.content)
+                    for m in prior_memories.memories
+                    if (m.custom_metadata or {}).get("rule7_law")
+                ]
+                if enable_diachronic_warm_start
+                else []
+            )
+            functorial_witness = (
+                next(
+                    (
+                        str((m.custom_metadata or {}).get("witness_digest"))
+                        for m in prior_memories.memories
+                        if (m.custom_metadata or {}).get("functorial_holonomy_witness")
+                    ),
+                    None,
+                )
+                if enable_diachronic_warm_start
+                else None
             )
             session = await session_service.create_session(
                 app_name=app_name,
                 user_id=user_id,
-                state={"csm:prior_memories_recalled": len(prior_memories.memories)},
+                state={
+                    "csm:prior_memories_recalled": len(prior_memories.memories),
+                    "csm:recalled_rule7_lessons": recalled_rule7,
+                    "csm:functorial_rule7_witness": functorial_witness,
+                },
             )
 
             authors: list[str] = []
@@ -1643,11 +1712,13 @@ class SolAdkSynergyOrchestrator:
         user_id: str = "bryan",
         prompt: str = "Synthesize phase-locked spacecraft triad bus under CSM wave-sheaf governance.",
         court_ledger_db_path: Optional[Path] = None,
+        enable_diachronic_warm_start: bool = False,
     ) -> SolAdkSynergyEpisodeReport:
-        return asyncio.run(
+        return _run_coro_sync_safe(
             self.run_episode_async(
                 user_id=user_id,
                 prompt=prompt,
                 court_ledger_db_path=court_ledger_db_path,
+                enable_diachronic_warm_start=enable_diachronic_warm_start,
             )
         )
