@@ -266,43 +266,10 @@ class RoboticManifoldActuationGate:
         run_id = f"run:robotic-6dof-actuation{run_suffix}"[:128]
         device_id = "device:artemis-6dof-manipulator"
 
-        readable_channels: List[ReadableChannel] = [
-            ReadableChannel(
-                channel_id="channel:min-obstacle-clearance-m",
-                unit=UnitCode.UNITLESS,
-                value_type="decimal",
-                permitted_range=NumericRange(minimum=Decimal("0.0"), maximum=Decimal("10.0")),
-                freshness_seconds=Decimal("10"),
-            ),
-            ReadableChannel(
-                channel_id="channel:max-metric-condition-kappa",
-                unit=UnitCode.UNITLESS,
-                value_type="decimal",
-                permitted_range=NumericRange(minimum=Decimal("1.0"), maximum=Decimal("10000.0")),
-                freshness_seconds=Decimal("10"),
-            ),
-            ReadableChannel(
-                channel_id="channel:actuator-sheaf-beta1",
-                unit=UnitCode.UNITLESS,
-                value_type="integer",
-                permitted_range=NumericRange(minimum=Decimal("0"), maximum=Decimal("100")),
-                freshness_seconds=Decimal("10"),
-            ),
-            ReadableChannel(
-                channel_id="channel:gauge-wilson-defect-deg",
-                unit=UnitCode.UNITLESS,
-                value_type="decimal",
-                permitted_range=NumericRange(minimum=Decimal("0.0"), maximum=Decimal("180.0")),
-                freshness_seconds=Decimal("10"),
-            ),
-            ReadableChannel(
-                channel_id="channel:sysml-decision-eligible",
-                unit=UnitCode.UNITLESS,
-                value_type="integer",
-                permitted_range=NumericRange(minimum=Decimal("0"), maximum=Decimal("1")),
-                freshness_seconds=Decimal("60"),
-            ),
-        ]
+        from .k_omega_kernel import (
+            KOmegaContractChannelBinding,
+            compile_k_omega_contract_artifact,
+        )
 
         clearance_range = NumericRange(
             minimum=_to_decimal(self.min_safe_clearance_m, 4),
@@ -319,49 +286,6 @@ class RoboticManifoldActuationGate:
         )
         sysml_elig_range = NumericRange(minimum=Decimal("1"), maximum=Decimal("1"))
 
-        invariant_specs: List[InvariantSpec] = [
-            InvariantSpec(
-                invariant_id="inv:obstacle-clearance-m",
-                channel_id="channel:min-obstacle-clearance-m",
-                operator="between",
-                expected_range=clearance_range,
-                unit=UnitCode.UNITLESS,
-                violation_transition="QUARANTINE",
-            ),
-            InvariantSpec(
-                invariant_id="inv:metric-condition-kappa",
-                channel_id="channel:max-metric-condition-kappa",
-                operator="between",
-                expected_range=kappa_range,
-                unit=UnitCode.UNITLESS,
-                violation_transition="QUARANTINE",
-            ),
-            InvariantSpec(
-                invariant_id="inv:actuator-sheaf-beta1",
-                channel_id="channel:actuator-sheaf-beta1",
-                operator="equals",
-                expected_range=beta1_range,
-                unit=UnitCode.UNITLESS,
-                violation_transition="QUARANTINE",
-            ),
-            InvariantSpec(
-                invariant_id="inv:gauge-wilson-defect-deg",
-                channel_id="channel:gauge-wilson-defect-deg",
-                operator="between",
-                expected_range=defect_range,
-                unit=UnitCode.UNITLESS,
-                violation_transition="QUARANTINE",
-            ),
-            InvariantSpec(
-                invariant_id="inv:sysml-decision-eligible",
-                channel_id="channel:sysml-decision-eligible",
-                operator="equals",
-                expected_range=sysml_elig_range,
-                unit=UnitCode.UNITLESS,
-                violation_transition="QUARANTINE",
-            ),
-        ]
-
         sensor_seed_digest = digest_data(
             {
                 "run_id": run_id,
@@ -371,240 +295,28 @@ class RoboticManifoldActuationGate:
             }
         )
 
-        obs_clearance = _to_decimal(max(0.0, float(min_obstacle_clearance_m)), 4)
-        obs_kappa = _to_decimal(max(1.0, float(max_metric_condition)), 4)
-        obs_beta1 = Decimal(str(max(0, int(actuator_betti_1))))
-        obs_defect = _to_decimal(max(0.0, float(max_wilson_defect_deg)), 4)
-        obs_sysml = Decimal("1" if sysml_is_eligible else "0")
-
-        observations: List[Observation] = [
-            Observation(
-                observation_id="obs:min-obstacle-clearance-m",
-                channel_id="channel:min-obstacle-clearance-m",
-                value=obs_clearance,
-                unit=UnitCode.UNITLESS,
-                observed_at=now_utc,
-                source_digest=sensor_seed_digest,
-            ),
-            Observation(
-                observation_id="obs:max-metric-condition-kappa",
-                channel_id="channel:max-metric-condition-kappa",
-                value=obs_kappa,
-                unit=UnitCode.UNITLESS,
-                observed_at=now_utc,
-                source_digest=sensor_seed_digest,
-            ),
-            Observation(
-                observation_id="obs:actuator-sheaf-beta1",
-                channel_id="channel:actuator-sheaf-beta1",
-                value=obs_beta1,
-                unit=UnitCode.UNITLESS,
-                observed_at=now_utc,
-                source_digest=sensor_seed_digest,
-            ),
-            Observation(
-                observation_id="obs:gauge-wilson-defect-deg",
-                channel_id="channel:gauge-wilson-defect-deg",
-                value=obs_defect,
-                unit=UnitCode.UNITLESS,
-                observed_at=now_utc,
-                source_digest=sensor_seed_digest,
-            ),
-            Observation(
-                observation_id="obs:sysml-decision-eligible",
-                channel_id="channel:sysml-decision-eligible",
-                value=obs_sysml,
-                unit=UnitCode.UNITLESS,
-                observed_at=now_utc,
-                source_digest=sysml_decision_state_digest,
-            ),
-        ]
-
-        pass_clearance = clearance_range.contains(obs_clearance)
-        pass_kappa = kappa_range.contains(obs_kappa)
-        pass_beta1 = beta1_range.contains(obs_beta1)
-        pass_defect = defect_range.contains(obs_defect)
-        pass_sysml = sysml_elig_range.contains(obs_sysml)
-
-        invariant_results: List[InvariantResult] = [
-            InvariantResult(
-                invariant_id="inv:obstacle-clearance-m",
-                passed=pass_clearance,
-                observed_value=obs_clearance,
-                expected_range=clearance_range,
-                unit=UnitCode.UNITLESS,
-            ),
-            InvariantResult(
-                invariant_id="inv:metric-condition-kappa",
-                passed=pass_kappa,
-                observed_value=obs_kappa,
-                expected_range=kappa_range,
-                unit=UnitCode.UNITLESS,
-            ),
-            InvariantResult(
-                invariant_id="inv:actuator-sheaf-beta1",
-                passed=pass_beta1,
-                observed_value=obs_beta1,
-                expected_range=beta1_range,
-                unit=UnitCode.UNITLESS,
-            ),
-            InvariantResult(
-                invariant_id="inv:gauge-wilson-defect-deg",
-                passed=pass_defect,
-                observed_value=obs_defect,
-                expected_range=defect_range,
-                unit=UnitCode.UNITLESS,
-            ),
-            InvariantResult(
-                invariant_id="inv:sysml-decision-eligible",
-                passed=pass_sysml,
-                observed_value=obs_sysml,
-                expected_range=sysml_elig_range,
-                unit=UnitCode.UNITLESS,
-            ),
-        ]
-
-        param_specs: Tuple[CommandParameterSpec, ...] = (
+        pos_bounds = NumericRange(minimum=Decimal("-2.0"), maximum=Decimal("2.0"))
+        param_specs = tuple(
             CommandParameterSpec(
-                parameter_id="target-x-m",
+                parameter_id=pid,
                 unit=UnitCode.UNITLESS,
-                permitted_range=NumericRange(minimum=Decimal("-2.0"), maximum=Decimal("2.0")),
+                permitted_range=pos_bounds,
                 safe_value=Decimal("0.0"),
-            ),
-            CommandParameterSpec(
-                parameter_id="target-y-m",
-                unit=UnitCode.UNITLESS,
-                permitted_range=NumericRange(minimum=Decimal("-2.0"), maximum=Decimal("2.0")),
-                safe_value=Decimal("0.0"),
-            ),
-            CommandParameterSpec(
-                parameter_id="target-z-m",
-                unit=UnitCode.UNITLESS,
-                permitted_range=NumericRange(minimum=Decimal("-2.0"), maximum=Decimal("2.0")),
-                safe_value=Decimal("0.0"),
-            ),
+            )
+            for pid in ("target-x-m", "target-y-m", "target-z-m")
         )
-        param_assignments: Tuple[ParameterAssignment, ...] = (
-            ParameterAssignment(parameter_id="target-x-m", value=_to_decimal(target_pos[0], 4), unit=UnitCode.UNITLESS),
-            ParameterAssignment(parameter_id="target-y-m", value=_to_decimal(target_pos[1], 4), unit=UnitCode.UNITLESS),
-            ParameterAssignment(parameter_id="target-z-m", value=_to_decimal(target_pos[2], 4), unit=UnitCode.UNITLESS),
+        param_assignments = tuple(
+            ParameterAssignment(parameter_id=pid, value=_to_decimal(target_pos[idx], 4), unit=UnitCode.UNITLESS)
+            for idx, pid in enumerate(("target-x-m", "target-y-m", "target-z-m"))
         )
-        validated_params: Tuple[ValidatedParameter, ...] = (
+        validated_params = tuple(
             ValidatedParameter(
-                parameter_id="target-x-m",
-                value=_to_decimal(target_pos[0], 4),
+                parameter_id=pid,
+                value=_to_decimal(target_pos[idx], 4),
                 unit=UnitCode.UNITLESS,
-                permitted_range=NumericRange(minimum=Decimal("-2.0"), maximum=Decimal("2.0")),
-            ),
-            ValidatedParameter(
-                parameter_id="target-y-m",
-                value=_to_decimal(target_pos[1], 4),
-                unit=UnitCode.UNITLESS,
-                permitted_range=NumericRange(minimum=Decimal("-2.0"), maximum=Decimal("2.0")),
-            ),
-            ValidatedParameter(
-                parameter_id="target-z-m",
-                value=_to_decimal(target_pos[2], 4),
-                unit=UnitCode.UNITLESS,
-                permitted_range=NumericRange(minimum=Decimal("-2.0"), maximum=Decimal("2.0")),
-            ),
-        )
-
-        manifest = CapabilityManifest(
-            manifest_id="manifest:artemis-6dof-manipulator",
-            manifest_version="1.0.0",
-            device=DeviceIdentity(
-                device_id=device_id,
-                manufacturer="SOL Systems Robotics",
-                model="Artemis-6DOF-Harmonic-Arm",
-                serial_number="sol-6dof-1.0.0",
-            ),
-            device_type="robotic_manipulator_6dof",
-            firmware_or_simulator_version="1.0.0",
-            readable_channels=tuple(readable_channels),
-            writable_commands=(
-                WritableCommand(
-                    command_id="execute-geodesic-trajectory",
-                    parameters=param_specs,
-                    max_duration_seconds=Decimal("30"),
-                    readback_channels=tuple(ch.channel_id for ch in readable_channels),
-                    human_approval_required=False,
-                ),
-                WritableCommand(
-                    command_id="engage-carnot-brake",
-                    parameters=(
-                        CommandParameterSpec(
-                            parameter_id="brake-hold-s",
-                            unit=UnitCode.SECOND,
-                            permitted_range=NumericRange(minimum=Decimal("0"), maximum=Decimal("10")),
-                            safe_value=Decimal("0"),
-                        ),
-                    ),
-                    max_duration_seconds=Decimal("10"),
-                    readback_channels=("channel:min-obstacle-clearance-m",),
-                    human_approval_required=False,
-                ),
-            ),
-            safe_state=SafeState(
-                command_id="engage-carnot-brake",
-                description="Dissipate kinetic energy into Carnot brake and lock 6-DOF joints.",
-            ),
-            fail_safe_behavior="On obstacle clearance breach or SO(3) Wilson loop holonomy defect, quarantine trajectory and engage Carnot brake.",
-            human_approval_required=False,
-        )
-
-        expected_observations: List[ExpectedObservation] = [
-            ExpectedObservation(
-                observation_id="exp:min-obstacle-clearance-m",
-                channel_id="channel:min-obstacle-clearance-m",
-                expected_range=clearance_range,
-                unit=UnitCode.UNITLESS,
-            ),
-            ExpectedObservation(
-                observation_id="exp:gauge-wilson-defect-deg",
-                channel_id="channel:gauge-wilson-defect-deg",
-                expected_range=defect_range,
-                unit=UnitCode.UNITLESS,
-            ),
-        ]
-
-        plan = ExperimentPlan(
-            plan_id=f"plan:6dof-geodesic{run_suffix}"[:128],
-            plan_version="1.0.0",
-            objective="Execute 6-DOF Riemannian geodesic trajectory under flat SO(3) Wilson loop gauge holonomy.",
-            capability_manifest_digest=manifest.semantic_digest(),
-            steps=(
-                PlanStep(
-                    step_id="step:geodesic-actuation",
-                    sequence=1,
-                    command_id="execute-geodesic-trajectory",
-                    parameters=param_assignments,
-                    duration_seconds=Decimal("10"),
-                ),
-            ),
-            preconditions=(
-                Condition(
-                    code="SYSML_ARCHITECTURE_CERTIFIED",
-                    description="SysML v2 SheafDecisionComplex is certified ELIGIBLE.",
-                ),
-            ),
-            expected_observations=tuple(expected_observations),
-            invariants=tuple(invariant_specs),
-            timeout=TimeoutPolicy(timeout_seconds=Decimal("30"), transition="DEFER"),
-            compensation_and_safe_state=(
-                SafeStateAction(
-                    command_id="engage-carnot-brake",
-                    parameters=(
-                        ParameterAssignment(
-                            parameter_id="brake-hold-s",
-                            value=Decimal("0"),
-                            unit=UnitCode.SECOND,
-                        ),
-                    ),
-                    rationale="Lock 6-DOF manipulator if obstacle clearance or gauge holonomy fails.",
-                ),
-            ),
-            required_evidence=("robotic-safety-arbiter", "non-abelian-gauge-arbiter", "sysml-sheaf-gate"),
+                permitted_range=pos_bounds,
+            )
+            for idx, pid in enumerate(("target-x-m", "target-y-m", "target-z-m"))
         )
 
         justification_claims: List[JustificationClaim] = [
@@ -637,33 +349,6 @@ class RoboticManifoldActuationGate:
                 )
             )
 
-        proposal = ActionProposal(
-            proposal_id=f"proposal:6dof-actuation{run_suffix}"[:128],
-            actor=ActorRef(actor_id="actor:geodesic-controller", actor_type=ActorType.AI),
-            experiment_plan_digest=plan.semantic_digest(),
-            capability_manifest_digest=manifest.semantic_digest(),
-            target=TargetRef(
-                device_id=manifest.device.device_id,
-                device_type=manifest.device_type,
-            ),
-            command_id="execute-geodesic-trajectory",
-            validated_parameters=validated_params,
-            frozen_sensor_digest=sensor_seed_digest,
-            rationale=(
-                f"Execute 6-DOF geodesic trajectory to target {target_pos} under "
-                f"SysML v2 decision gate {sysml_decision_state_digest[:18]}."
-            ),
-            structured_justification=tuple(justification_claims),
-            execution_window=ExecutionWindow(
-                not_before=now_utc,
-                not_after=now_utc + timedelta(minutes=15),
-            ),
-            required_readback_channels=tuple(ch.channel_id for ch in readable_channels),
-        )
-
-        overall_passed = all(r.passed for r in invariant_results)
-        policy_id_digest = digest_data({"policy": "sol-edge-robotic-manifold-gate", "version": "1.0.0"})
-
         provenance_refs: List[ProvenanceRef] = [
             ProvenanceRef(
                 source_id="source:sysml-sheaf-decision-gate",
@@ -688,141 +373,138 @@ class RoboticManifoldActuationGate:
                 )
             )
 
-        evidence_dict: dict[str, object] = {
-            "schema_name": "evidence_packet",
-            "schema_version": SCHEMA_VERSION,
-            "evidence_id": f"evidence:6dof-actuation{run_suffix}"[:128],
-            "proposal_digest": proposal.semantic_digest(),
-            "experiment_plan_digest": plan.semantic_digest(),
-            "capability_manifest_digest": manifest.semantic_digest(),
-            "input_digest": proposal.frozen_sensor_digest,
-            "policy_digest": policy_id_digest,
-            "simulation_or_dry_run_version": "1.0.0",
-            "predicted_output_digest": sensor_seed_digest,
-            "observations": tuple(observations),
-            "invariant_results": tuple(invariant_results),
-            "overall_passed": overall_passed,
-            "artifacts": (
-                ArtifactRef(
-                    artifact_id=f"artifact:6dof-actuation{run_suffix}"[:128],
-                    uri="sol-decide://robotic-manifold/6dof/safety-and-gauge-report.json",
-                    media_type="application/json",
-                    digest=sensor_seed_digest,
+        def _rob_q_reasons(passes: Tuple[bool, ...]) -> Tuple[str, ...]:
+            p_clearance, _p_kappa, _p_beta1, p_defect, _p_sysml = passes
+            reasons = ["ROBOTIC_OR_GAUGE_INVARIANT_VIOLATION", "INVARIANT_VIOLATION"]
+            if not p_clearance:
+                reasons.insert(0, "OBSTACLE_CLEARANCE_BREACH")
+            if not p_defect:
+                reasons.insert(0, "WILSON_LOOP_HOLONOMY_DEFECT")
+            return tuple(reasons)
+
+        elig_reasons = ["ALL_ROBOTIC_AND_GAUGE_INVARIANTS_PASSED", "SYSML_GATE_VERIFIED"]
+        if prior_quarantined_state_digest:
+            elig_reasons.append("COHOMOLOGICAL_QUARANTINE_CLEARED")
+
+        return compile_k_omega_contract_artifact(
+            now_utc=now_utc,
+            run_id=run_id,
+            manifest_id="manifest:artemis-6dof-manipulator",
+            device_id=device_id,
+            manufacturer="SOL Systems Robotics",
+            model_name="Artemis-6DOF-Harmonic-Arm",
+            serial_number="sol-6dof-1.0.0",
+            device_type="robotic_manipulator_6dof",
+            primary_command_id="execute-geodesic-trajectory",
+            primary_param_specs=param_specs,
+            primary_cmd_max_duration_s=Decimal("30"),
+            safe_command_id="engage-carnot-brake",
+            safe_param_id="brake-hold-s",
+            safe_readback_channel_id="channel:min-obstacle-clearance-m",
+            safe_state_description="Dissipate kinetic energy into Carnot brake and lock 6-DOF joints.",
+            fail_safe_behavior="On obstacle clearance breach or SO(3) Wilson loop holonomy defect, quarantine trajectory and engage Carnot brake.",
+            plan_id=f"plan:6dof-geodesic{run_suffix}",
+            plan_objective="Execute 6-DOF Riemannian geodesic trajectory under flat SO(3) Wilson loop gauge holonomy.",
+            plan_step_id="step:geodesic-actuation",
+            plan_param_assignments=param_assignments,
+            plan_step_duration_s=Decimal("10"),
+            precondition_code="SYSML_ARCHITECTURE_CERTIFIED",
+            precondition_description="SysML v2 SheafDecisionComplex is certified ELIGIBLE.",
+            plan_timeout_s=Decimal("30"),
+            safe_action_rationale="Lock 6-DOF manipulator if obstacle clearance or gauge holonomy fails.",
+            required_evidence=("robotic-safety-arbiter", "non-abelian-gauge-arbiter", "sysml-sheaf-gate"),
+            proposal_id=f"proposal:6dof-actuation{run_suffix}",
+            actor_id="actor:geodesic-controller",
+            validated_parameters=validated_params,
+            sensor_digest=sensor_seed_digest,
+            proposal_rationale=(
+                f"Execute 6-DOF geodesic trajectory to target {target_pos} under "
+                f"SysML v2 decision gate {sysml_decision_state_digest[:18]}."
+            ),
+            justification_claims=justification_claims,
+            channel_bindings=(
+                KOmegaContractChannelBinding(
+                    channel_id="channel:min-obstacle-clearance-m",
+                    value_type="decimal",
+                    permitted_min=Decimal("0.0"),
+                    permitted_max=Decimal("10.0"),
+                    freshness_seconds=Decimal("10"),
+                    invariant_id="inv:obstacle-clearance-m",
+                    operator="between",
+                    expected_range=clearance_range,
+                    observation_id="obs:min-obstacle-clearance-m",
+                    observed_value=_to_decimal(max(0.0, float(min_obstacle_clearance_m)), 4),
+                    expected_observation_id="exp:min-obstacle-clearance-m",
+                ),
+                KOmegaContractChannelBinding(
+                    channel_id="channel:max-metric-condition-kappa",
+                    value_type="decimal",
+                    permitted_min=Decimal("1.0"),
+                    permitted_max=Decimal("10000.0"),
+                    freshness_seconds=Decimal("10"),
+                    invariant_id="inv:metric-condition-kappa",
+                    operator="between",
+                    expected_range=kappa_range,
+                    observation_id="obs:max-metric-condition-kappa",
+                    observed_value=_to_decimal(max(1.0, float(max_metric_condition)), 4),
+                ),
+                KOmegaContractChannelBinding(
+                    channel_id="channel:actuator-sheaf-beta1",
+                    value_type="integer",
+                    permitted_min=Decimal("0"),
+                    permitted_max=Decimal("100"),
+                    freshness_seconds=Decimal("10"),
+                    invariant_id="inv:actuator-sheaf-beta1",
+                    operator="equals",
+                    expected_range=beta1_range,
+                    observation_id="obs:actuator-sheaf-beta1",
+                    observed_value=Decimal(str(max(0, int(actuator_betti_1)))),
+                ),
+                KOmegaContractChannelBinding(
+                    channel_id="channel:gauge-wilson-defect-deg",
+                    value_type="decimal",
+                    permitted_min=Decimal("0.0"),
+                    permitted_max=Decimal("180.0"),
+                    freshness_seconds=Decimal("10"),
+                    invariant_id="inv:gauge-wilson-defect-deg",
+                    operator="between",
+                    expected_range=defect_range,
+                    observation_id="obs:gauge-wilson-defect-deg",
+                    observed_value=_to_decimal(max(0.0, float(max_wilson_defect_deg)), 4),
+                    expected_observation_id="exp:gauge-wilson-defect-deg",
+                ),
+                KOmegaContractChannelBinding(
+                    channel_id="channel:sysml-decision-eligible",
+                    value_type="integer",
+                    permitted_min=Decimal("0"),
+                    permitted_max=Decimal("1"),
+                    freshness_seconds=Decimal("60"),
+                    invariant_id="inv:sysml-decision-eligible",
+                    operator="equals",
+                    expected_range=sysml_elig_range,
+                    observation_id="obs:sysml-decision-eligible",
+                    observed_value=Decimal("1" if sysml_is_eligible else "0"),
+                    source_digest=sysml_decision_state_digest,
                 ),
             ),
-            "provenance": tuple(provenance_refs),
-        }
-        evidence_dict["reproducibility_digest"] = digest_data(evidence_dict)
-        evidence = EvidencePacket.model_validate(evidence_dict)
-
-        if not overall_passed:
-            status = PolicyStatus.QUARANTINE
-            reasons = ["ROBOTIC_OR_GAUGE_INVARIANT_VIOLATION", "INVARIANT_VIOLATION"]
-            if not pass_clearance:
-                reasons.insert(0, "OBSTACLE_CLEARANCE_BREACH")
-            if not pass_defect:
-                reasons.insert(0, "WILSON_LOOP_HOLONOMY_DEFECT")
-            explanation = (
+            evidence_id=f"evidence:6dof-actuation{run_suffix}",
+            artifact_id=f"artifact:6dof-actuation{run_suffix}",
+            artifact_uri="sol-decide://robotic-manifold/6dof/safety-and-gauge-report.json",
+            provenance_refs=provenance_refs,
+            policy_digest_key="sol-edge-robotic-manifold-gate",
+            policy_name="policy:sol-edge-robotic-manifold-gate",
+            decision_id=f"decision:6dof-actuation{run_suffix}",
+            quarantine_reasons_fn=_rob_q_reasons,
+            quarantine_explanation=(
                 f"6-DOF trajectory or SO(3) gauge holonomy violated safety envelope "
                 f"(clearance={min_obstacle_clearance_m:.4f}m, defect={max_wilson_defect_deg:.2f} deg); quarantined."
-            )
-            unmet: Tuple[str, ...] = ("ZERO_ROBOTIC_AND_GAUGE_VIOLATION",)
-            transition = NextTransition.INVESTIGATE_AND_CLEAR_QUARANTINE
-        else:
-            status = PolicyStatus.ELIGIBLE
-            reasons = ["ALL_ROBOTIC_AND_GAUGE_INVARIANTS_PASSED", "SYSML_GATE_VERIFIED"]
-            if prior_quarantined_state_digest:
-                reasons.append("COHOMOLOGICAL_QUARANTINE_CLEARED")
-            explanation = (
+            ),
+            quarantine_unmet=("ZERO_ROBOTIC_AND_GAUGE_VIOLATION",),
+            eligible_reasons=tuple(elig_reasons),
+            eligible_explanation=(
                 f"6-DOF geodesic trajectory and SO(3) Wilson loop holonomy pass all invariants "
                 f"(clearance={min_obstacle_clearance_m:.4f}m, defect={max_wilson_defect_deg:.2f} deg); eligible."
-            )
-            unmet = ()
-            transition = NextTransition.RELEASE_REVIEW
-
-        decision_dict: dict[str, object] = {
-            "schema_name": "policy_decision",
-            "schema_version": SCHEMA_VERSION,
-            "decision_id": f"decision:6dof-actuation{run_suffix}"[:128],
-            "status": status,
-            "proposal_digest": proposal.semantic_digest(),
-            "evidence_digest": evidence.semantic_digest(),
-            "policy_name": "policy:sol-edge-robotic-manifold-gate",
-            "policy_version": "1.0.0",
-            "policy_digest": policy_id_digest,
-            "reason_codes": tuple(reasons),
-            "explanation": explanation,
-            "unmet_requirements": unmet,
-            "next_transition": transition,
-            "decided_at": now_utc,
-        }
-        decision_dict["decision_digest"] = digest_data(decision_dict)
-        policy_decision = PolicyDecision.model_validate(decision_dict)
-
-        ev1 = create_runtime_event(
-            event_id="event:run-opened",
-            run_id=run_id,
-            sequence_number=1,
-            event_type=EventType.RUN_OPENED,
-            occurred_at=now_utc,
-            payload=RunOpenedPayload(
-                experiment_plan_digest=plan.semantic_digest(),
-                capability_manifest_digest=manifest.semantic_digest(),
             ),
-            previous_event_digest=None,
-        )
-        ev2 = create_runtime_event(
-            event_id="event:proposal-recorded",
-            run_id=run_id,
-            sequence_number=2,
-            event_type=EventType.PROPOSAL_RECORDED,
-            occurred_at=now_utc,
-            payload=ProposalRecordedPayload(
-                proposal_digest=proposal.semantic_digest(),
-                experiment_plan_digest=plan.semantic_digest(),
-                capability_manifest_digest=manifest.semantic_digest(),
-            ),
-            previous_event_digest=ev1.event_digest,
-        )
-        ev3 = create_runtime_event(
-            event_id="event:evidence-recorded",
-            run_id=run_id,
-            sequence_number=3,
-            event_type=EventType.EVIDENCE_RECORDED,
-            occurred_at=now_utc,
-            payload=EvidenceRecordedPayload(
-                evidence_digest=evidence.semantic_digest(),
-                proposal_digest=proposal.semantic_digest(),
-                experiment_plan_digest=plan.semantic_digest(),
-                capability_manifest_digest=manifest.semantic_digest(),
-            ),
-            previous_event_digest=ev2.event_digest,
-        )
-        ev4 = create_runtime_event(
-            event_id="event:policy-decision-recorded",
-            run_id=run_id,
-            sequence_number=4,
-            event_type=EventType.POLICY_DECISION_RECORDED,
-            occurred_at=now_utc,
-            payload=PolicyDecisionRecordedPayload(
-                policy_decision_digest=policy_decision.semantic_digest(),
-                policy_status=policy_decision.status,
-                proposal_digest=proposal.semantic_digest(),
-                evidence_digest=evidence.semantic_digest(),
-            ),
-            previous_event_digest=ev3.event_digest,
-        )
-        events = (ev1, ev2, ev3, ev4)
-        final_state = replay_events(events)
-
-        return SolEdgeGovernanceArtifact(
-            manifest=manifest,
-            plan=plan,
-            proposal=proposal,
-            evidence=evidence,
-            policy_decision=policy_decision,
-            events=events,
-            final_runtime_state=final_state,
         )
 
 

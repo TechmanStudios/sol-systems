@@ -108,6 +108,7 @@ CSM_UNIFIED_TOOL_DECLARATIONS: list[dict[str, Any]] = [
                         "CSM domain operation: 'omega_episode' (full 4-stage Cycle-0/Cycle-1 Omega_CSM run), "
                         "'prove_omega_theorems' (machine-checked Theorems 1-3), 'unified_backends' (all 3 compute backends), "
                         "'k_omega_kernel' (Two-Cycle K_Omega boundary kernel & I_1-I_5 invariants), "
+                        "'frontier_atlas' (26-Frontier A-Z & Google ADK synergy atlas), "
                         "'superposition' (Venue 1), 'sheaf_firewall' (Venue 2), 'sleep_consolidation' (Venue 3), "
                         "'spectral_prism' (Venue 4), 'pure_wave_codesign' (Venue 5), 'personal_plasticity' (Tool #13), "
                         "or 'whole_engine_cascade' (5-Venue Sigma_ABC^(5))."
@@ -528,6 +529,10 @@ class CSMAgenticDomain:
                     .to_dict()
                 )
             return verify_k_omega_invariant_corpus(repo_root=self.repo_root)
+        if key == "frontier_atlas":
+            from sol_decide.interop.k_omega_kernel import get_frontier_a_to_z_atlas
+
+            return get_frontier_a_to_z_atlas()
 
         sb = sandbox or SubstrateToolSandbox(repo_root=self.repo_root)
         route_map = {
@@ -631,7 +636,7 @@ class CSMAgenticDomain:
         if key not in route_map:
             raise ValueError(
                 f"Unknown CSM domain mode {mode!r}; supported modes: "
-                f"{['omega_episode', 'prove_omega_theorems', 'unified_backends', 'k_omega_kernel', *route_map.keys()]}"
+                f"{['omega_episode', 'prove_omega_theorems', 'unified_backends', 'k_omega_kernel', 'frontier_atlas', *route_map.keys()]}"
             )
         tool_name, tool_args = route_map[key]
         return sb.execute_tool(tool_name, tool_args)

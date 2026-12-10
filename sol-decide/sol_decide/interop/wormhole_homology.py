@@ -502,36 +502,10 @@ class SolEdgeWormholeGate:
             for s in stages
         )
 
-        readable_channels: List[ReadableChannel] = [
-            ReadableChannel(
-                channel_id="channel:chain-map-commutation-defect",
-                unit=UnitCode.UNITLESS,
-                value_type="decimal",
-                permitted_range=NumericRange(minimum=Decimal("0.0"), maximum=Decimal("100.0")),
-                freshness_seconds=Decimal("10"),
-            ),
-            ReadableChannel(
-                channel_id="channel:exciton-cycle-divergence-leak",
-                unit=UnitCode.UNITLESS,
-                value_type="decimal",
-                permitted_range=NumericRange(minimum=Decimal("0.0"), maximum=Decimal("100.0")),
-                freshness_seconds=Decimal("10"),
-            ),
-            ReadableChannel(
-                channel_id="channel:homology-isomorphism-sigma-min",
-                unit=UnitCode.UNITLESS,
-                value_type="decimal",
-                permitted_range=NumericRange(minimum=Decimal("0.0"), maximum=Decimal("10.0")),
-                freshness_seconds=Decimal("10"),
-            ),
-            ReadableChannel(
-                channel_id="channel:interdimensional-betti-shift",
-                unit=UnitCode.UNITLESS,
-                value_type="integer",
-                permitted_range=NumericRange(minimum=Decimal("0"), maximum=Decimal("20")),
-                freshness_seconds=Decimal("10"),
-            ),
-        ]
+        from .k_omega_kernel import (
+            KOmegaContractChannelBinding,
+            compile_k_omega_contract_artifact,
+        )
 
         comm_range = NumericRange(
             minimum=Decimal("0.0"),
@@ -546,148 +520,6 @@ class SolEdgeWormholeGate:
             maximum=Decimal("2.0"),
         )
         betti_range = NumericRange(minimum=Decimal("0"), maximum=Decimal("0"))
-
-        invariant_specs: List[InvariantSpec] = [
-            InvariantSpec(
-                invariant_id="inv:chain-map-commutation",
-                channel_id="channel:chain-map-commutation-defect",
-                operator="between",
-                expected_range=comm_range,
-                unit=UnitCode.UNITLESS,
-                violation_transition="QUARANTINE",
-            ),
-            InvariantSpec(
-                invariant_id="inv:exciton-divergence-free",
-                channel_id="channel:exciton-cycle-divergence-leak",
-                operator="between",
-                expected_range=div_range,
-                unit=UnitCode.UNITLESS,
-                violation_transition="QUARANTINE",
-            ),
-            InvariantSpec(
-                invariant_id="inv:homology-isomorphism-sigma",
-                channel_id="channel:homology-isomorphism-sigma-min",
-                operator="between",
-                expected_range=sv_range,
-                unit=UnitCode.UNITLESS,
-                violation_transition="QUARANTINE",
-            ),
-            InvariantSpec(
-                invariant_id="inv:betti-invariance",
-                channel_id="channel:interdimensional-betti-shift",
-                operator="equals",
-                expected_range=betti_range,
-                unit=UnitCode.UNITLESS,
-                violation_transition="QUARANTINE",
-            ),
-        ]
-
-        param_specs: Tuple[CommandParameterSpec, ...] = (
-            CommandParameterSpec(
-                parameter_id="param:throat-conductance",
-                unit=UnitCode.UNITLESS,
-                permitted_range=NumericRange(minimum=Decimal("0.1"), maximum=Decimal("5.0")),
-                safe_value=Decimal("1.0"),
-            ),
-        )
-
-        manifest = CapabilityManifest(
-            manifest_id=f"manifest:wormhole:{ep_slug}{run_suffix}"[:128],
-            manifest_version="1.0.0",
-            device=DeviceIdentity(
-                device_id=device_id,
-                manufacturer="SOL Systems Substrate Engineering",
-                model="SOL-Wormhole-Homology-Bridge-v1",
-                serial_number="sol-wh-1.0.0",
-            ),
-            device_type="interdimensional_wormhole_exciton_bridge",
-            firmware_or_simulator_version="1.0.0",
-            readable_channels=tuple(readable_channels),
-            writable_commands=(
-                WritableCommand(
-                    command_id="commit-interdimensional-wormhole-transit",
-                    parameters=param_specs,
-                    max_duration_seconds=Decimal("10"),
-                    readback_channels=tuple(ch.channel_id for ch in readable_channels),
-                    human_approval_required=False,
-                ),
-                WritableCommand(
-                    command_id="pinch-wormhole-throat",
-                    parameters=(
-                        CommandParameterSpec(
-                            parameter_id="pinch-hold-s",
-                            unit=UnitCode.SECOND,
-                            permitted_range=NumericRange(minimum=Decimal("0"), maximum=Decimal("10")),
-                            safe_value=Decimal("0"),
-                        ),
-                    ),
-                    max_duration_seconds=Decimal("10"),
-                    readback_channels=("channel:chain-map-commutation-defect",),
-                    human_approval_required=False,
-                ),
-            ),
-            safe_state=SafeState(
-                command_id="pinch-wormhole-throat",
-                description="Pinch off wormhole throat and hold Exciton wavepacket in source manifold until chain map commutes.",
-            ),
-            fail_safe_behavior="On chain-map commutation defect or Exciton divergence leak, quarantine bridge and pinch throat.",
-            human_approval_required=False,
-        )
-
-        plan = ExperimentPlan(
-            plan_id=f"plan:wormhole:{ep_slug}{run_suffix}"[:128],
-            plan_version="1.0.0",
-            objective=(
-                "Verify graded wormhole chain maps f_k: C_k(X^{(d_1)}) -> C_k(Y^{(d_2)}) commute with "
-                "cellular boundary operators (d^{(Y)} f = f d^{(X)}) across 3D -> 4D -> 2D -> Photonic U(N) substrates."
-            ),
-            capability_manifest_digest=manifest.semantic_digest(),
-            steps=(
-                PlanStep(
-                    step_id="step:tunnel-exciton-1cycle",
-                    sequence=1,
-                    command_id="commit-interdimensional-wormhole-transit",
-                    parameters=(
-                        ParameterAssignment(
-                            parameter_id="param:throat-conductance",
-                            value=Decimal("1.0"),
-                            unit=UnitCode.UNITLESS,
-                        ),
-                    ),
-                    duration_seconds=Decimal("5"),
-                ),
-            ),
-            preconditions=(
-                Condition(
-                    code="POINCARE_HODGE_DUALITY_VERIFIED",
-                    description="Source and target cellular sheaves satisfy d_1 o d_2 = 0 and dim H_k == dim H^k.",
-                ),
-            ),
-            expected_observations=(
-                ExpectedObservation(
-                    observation_id="exp:commutation-defect",
-                    channel_id="channel:chain-map-commutation-defect",
-                    expected_range=comm_range,
-                    unit=UnitCode.UNITLESS,
-                ),
-            ),
-            invariants=tuple(invariant_specs),
-            timeout=TimeoutPolicy(timeout_seconds=Decimal("10"), transition="DEFER"),
-            compensation_and_safe_state=(
-                SafeStateAction(
-                    command_id="pinch-wormhole-throat",
-                    parameters=(
-                        ParameterAssignment(
-                            parameter_id="pinch-hold-s",
-                            value=Decimal("0"),
-                            unit=UnitCode.SECOND,
-                        ),
-                    ),
-                    rationale="Pinch wormhole throat if chain map fails to commute.",
-                ),
-            ),
-            required_evidence=("cellular-chain-homology-engine", "photonic-mzi-dilation-verifier"),
-        )
 
         sensor_digest = digest_data(
             {
@@ -722,118 +554,6 @@ class SolEdgeWormholeGate:
                 )
             )
 
-        proposal = ActionProposal(
-            proposal_id=f"proposal:wormhole:{ep_slug}{run_suffix}"[:128],
-            actor=ActorRef(actor_id="actor:wormhole-homology-engine", actor_type=ActorType.AI),
-            experiment_plan_digest=plan.semantic_digest(),
-            capability_manifest_digest=manifest.semantic_digest(),
-            target=TargetRef(
-                device_id=manifest.device.device_id,
-                device_type=manifest.device_type,
-            ),
-            command_id="commit-interdimensional-wormhole-transit",
-            validated_parameters=(
-                ValidatedParameter(
-                    parameter_id="param:throat-conductance",
-                    value=Decimal("1.0"),
-                    unit=UnitCode.UNITLESS,
-                    permitted_range=NumericRange(minimum=Decimal("0.1"), maximum=Decimal("5.0")),
-                ),
-            ),
-            frozen_sensor_digest=sensor_digest,
-            rationale=(
-                "Tunnel conserved Exciton 1-cycle across 3D Decision, 4D Riemannian Swarm, "
-                "2D Hippocampal Dream Sink, and U(N) Photonic MZI waveguide substrates."
-            ),
-            structured_justification=tuple(claims),
-            execution_window=ExecutionWindow(
-                not_before=now_utc,
-                not_after=now_utc + timedelta(minutes=15),
-            ),
-            required_readback_channels=tuple(ch.channel_id for ch in readable_channels),
-        )
-
-        obs_comm = _to_dec(max(0.0, max_comm_defect), 8)
-        obs_div = _to_dec(max(0.0, max_div_leak), 8)
-        obs_sv = _to_dec(max(0.0, min_h1_sv), 4)
-        obs_betti = Decimal(str(max(0, int(total_betti_shift))))
-
-        passed_comm = comm_range.contains(obs_comm)
-        passed_div = div_range.contains(obs_div)
-        passed_sv = sv_range.contains(obs_sv)
-        passed_betti = betti_range.contains(obs_betti)
-        passed_photonic = photonic_unitarity_defect <= 1e-9
-        overall_passed = (
-            passed_comm and passed_div and passed_sv and passed_betti and passed_photonic
-        )
-
-        observations: Tuple[Observation, ...] = (
-            Observation(
-                observation_id="obs:commutation-defect",
-                channel_id="channel:chain-map-commutation-defect",
-                value=obs_comm,
-                unit=UnitCode.UNITLESS,
-                observed_at=now_utc,
-                source_digest=sensor_digest,
-            ),
-            Observation(
-                observation_id="obs:divergence-leak",
-                channel_id="channel:exciton-cycle-divergence-leak",
-                value=obs_div,
-                unit=UnitCode.UNITLESS,
-                observed_at=now_utc,
-                source_digest=sensor_digest,
-            ),
-            Observation(
-                observation_id="obs:h1-sigma-min",
-                channel_id="channel:homology-isomorphism-sigma-min",
-                value=obs_sv,
-                unit=UnitCode.UNITLESS,
-                observed_at=now_utc,
-                source_digest=sensor_digest,
-            ),
-            Observation(
-                observation_id="obs:betti-shift",
-                channel_id="channel:interdimensional-betti-shift",
-                value=obs_betti,
-                unit=UnitCode.UNITLESS,
-                observed_at=now_utc,
-                source_digest=sensor_digest,
-            ),
-        )
-
-        inv_results: Tuple[InvariantResult, ...] = (
-            InvariantResult(
-                invariant_id="inv:chain-map-commutation",
-                passed=passed_comm,
-                observed_value=obs_comm,
-                expected_range=comm_range,
-                unit=UnitCode.UNITLESS,
-            ),
-            InvariantResult(
-                invariant_id="inv:exciton-divergence-free",
-                passed=passed_div,
-                observed_value=obs_div,
-                expected_range=div_range,
-                unit=UnitCode.UNITLESS,
-            ),
-            InvariantResult(
-                invariant_id="inv:homology-isomorphism-sigma",
-                passed=passed_sv,
-                observed_value=obs_sv,
-                expected_range=sv_range,
-                unit=UnitCode.UNITLESS,
-            ),
-            InvariantResult(
-                invariant_id="inv:betti-invariance",
-                passed=passed_betti,
-                observed_value=obs_betti,
-                expected_range=betti_range,
-                unit=UnitCode.UNITLESS,
-            ),
-        )
-
-        policy_id_digest = digest_data({"policy": "sol-wormhole-homology-gate", "version": "1.0.0"})
         provenance_refs: List[ProvenanceRef] = [
             ProvenanceRef(
                 source_id="source:cellular-chain-homology-engine",
@@ -852,147 +572,152 @@ class SolEdgeWormholeGate:
                 )
             )
 
-        evidence_dict: dict[str, object] = {
-            "schema_name": "evidence_packet",
-            "schema_version": SCHEMA_VERSION,
-            "evidence_id": f"evidence:wormhole:{ep_slug}{run_suffix}"[:128],
-            "proposal_digest": proposal.semantic_digest(),
-            "experiment_plan_digest": plan.semantic_digest(),
-            "capability_manifest_digest": manifest.semantic_digest(),
-            "input_digest": sensor_digest,
-            "policy_digest": policy_id_digest,
-            "simulation_or_dry_run_version": "1.0.0",
-            "predicted_output_digest": sensor_digest,
-            "observations": observations,
-            "invariant_results": inv_results,
-            "overall_passed": overall_passed,
-            "artifacts": (
-                ArtifactRef(
-                    artifact_id=f"artifact:wormhole:{ep_slug}{run_suffix}"[:128],
-                    uri=f"sol-decide://wormhole-homology/{episode_id}/chain-map-report.json",
-                    media_type="application/json",
-                    digest=sensor_digest,
+        def _wh_q_reasons(passes: Tuple[bool, ...]) -> Tuple[str, ...]:
+            p_comm, p_div, p_sv, p_betti = passes
+            reasons: List[str] = ["COHOMOLOGICAL_OBSTRUCTION"]
+            if not p_comm:
+                reasons.append("HOMOLOGICAL_CHAIN_MAP_DEFECT")
+            if not p_div:
+                reasons.append("WORMHOLE_EXCITON_FLUX_LEAKAGE")
+            if not p_sv or not p_betti:
+                reasons.append("DIMENSIONAL_BARRIER_BETTI_TEARING")
+            return tuple(reasons)
+
+        elig_extra = (
+            ("COHOMOLOGICAL_QUARANTINE_CLEARED", "WORMHOLE_HOMOLOGY_ISOMORPHISM_VERIFIED")
+            if prior_quarantined_state_digest
+            else ("WORMHOLE_HOMOLOGY_ISOMORPHISM_VERIFIED",)
+        )
+
+        return compile_k_omega_contract_artifact(
+            now_utc=now_utc,
+            run_id=run_id,
+            manifest_id=f"manifest:wormhole:{ep_slug}{run_suffix}",
+            device_id=device_id,
+            manufacturer="SOL Systems Substrate Engineering",
+            model_name="SOL-Wormhole-Homology-Bridge-v1",
+            serial_number="sol-wh-1.0.0",
+            device_type="interdimensional_wormhole_exciton_bridge",
+            primary_command_id="commit-interdimensional-wormhole-transit",
+            primary_param_specs=(
+                CommandParameterSpec(
+                    parameter_id="param:throat-conductance",
+                    unit=UnitCode.UNITLESS,
+                    permitted_range=NumericRange(minimum=Decimal("0.1"), maximum=Decimal("5.0")),
+                    safe_value=Decimal("1.0"),
                 ),
             ),
-            "provenance": tuple(provenance_refs),
-        }
-        evidence_dict["reproducibility_digest"] = digest_data(evidence_dict)
-        evidence = EvidencePacket.model_validate(evidence_dict)
-
-        if not overall_passed:
-            status = PolicyStatus.QUARANTINE
-            reasons: List[str] = ["COHOMOLOGICAL_OBSTRUCTION"]
-            if not passed_comm:
-                reasons.append("HOMOLOGICAL_CHAIN_MAP_DEFECT")
-            if not passed_div:
-                reasons.append("WORMHOLE_EXCITON_FLUX_LEAKAGE")
-            if not passed_sv or not passed_betti:
-                reasons.append("DIMENSIONAL_BARRIER_BETTI_TEARING")
-            reason_codes = tuple(reasons)
-            explanation = (
+            primary_cmd_max_duration_s=Decimal("10"),
+            safe_command_id="pinch-wormhole-throat",
+            safe_param_id="pinch-hold-s",
+            safe_readback_channel_id="channel:chain-map-commutation-defect",
+            safe_state_description="Pinch off wormhole throat and hold Exciton wavepacket in source manifold until chain map commutes.",
+            fail_safe_behavior="On chain-map commutation defect or Exciton divergence leak, quarantine bridge and pinch throat.",
+            plan_id=f"plan:wormhole:{ep_slug}{run_suffix}",
+            plan_objective=(
+                "Verify graded wormhole chain maps f_k: C_k(X^{(d_1)}) -> C_k(Y^{(d_2)}) commute with "
+                "cellular boundary operators (d^{(Y)} f = f d^{(X)}) across 3D -> 4D -> 2D -> Photonic U(N) substrates."
+            ),
+            plan_step_id="step:tunnel-exciton-1cycle",
+            plan_param_assignments=(
+                ParameterAssignment(
+                    parameter_id="param:throat-conductance",
+                    value=Decimal("1.0"),
+                    unit=UnitCode.UNITLESS,
+                ),
+            ),
+            plan_step_duration_s=Decimal("5"),
+            precondition_code="POINCARE_HODGE_DUALITY_VERIFIED",
+            precondition_description="Source and target cellular sheaves satisfy d_1 o d_2 = 0 and dim H_k == dim H^k.",
+            plan_timeout_s=Decimal("10"),
+            safe_action_rationale="Pinch wormhole throat if chain map fails to commute.",
+            required_evidence=("cellular-chain-homology-engine", "photonic-mzi-dilation-verifier"),
+            proposal_id=f"proposal:wormhole:{ep_slug}{run_suffix}",
+            actor_id="actor:wormhole-homology-engine",
+            validated_parameters=(
+                ValidatedParameter(
+                    parameter_id="param:throat-conductance",
+                    value=Decimal("1.0"),
+                    unit=UnitCode.UNITLESS,
+                    permitted_range=NumericRange(minimum=Decimal("0.1"), maximum=Decimal("5.0")),
+                ),
+            ),
+            sensor_digest=sensor_digest,
+            proposal_rationale=(
+                "Tunnel conserved Exciton 1-cycle across 3D Decision, 4D Riemannian Swarm, "
+                "2D Hippocampal Dream Sink, and U(N) Photonic MZI waveguide substrates."
+            ),
+            justification_claims=claims,
+            channel_bindings=(
+                KOmegaContractChannelBinding(
+                    channel_id="channel:chain-map-commutation-defect",
+                    value_type="decimal",
+                    permitted_min=Decimal("0.0"),
+                    permitted_max=Decimal("100.0"),
+                    freshness_seconds=Decimal("10"),
+                    invariant_id="inv:chain-map-commutation",
+                    operator="between",
+                    expected_range=comm_range,
+                    observation_id="obs:commutation-defect",
+                    observed_value=_to_dec(max(0.0, max_comm_defect), 8),
+                    expected_observation_id="exp:commutation-defect",
+                ),
+                KOmegaContractChannelBinding(
+                    channel_id="channel:exciton-cycle-divergence-leak",
+                    value_type="decimal",
+                    permitted_min=Decimal("0.0"),
+                    permitted_max=Decimal("100.0"),
+                    freshness_seconds=Decimal("10"),
+                    invariant_id="inv:exciton-divergence-free",
+                    operator="between",
+                    expected_range=div_range,
+                    observation_id="obs:divergence-leak",
+                    observed_value=_to_dec(max(0.0, max_div_leak), 8),
+                ),
+                KOmegaContractChannelBinding(
+                    channel_id="channel:homology-isomorphism-sigma-min",
+                    value_type="decimal",
+                    permitted_min=Decimal("0.0"),
+                    permitted_max=Decimal("10.0"),
+                    freshness_seconds=Decimal("10"),
+                    invariant_id="inv:homology-isomorphism-sigma",
+                    operator="between",
+                    expected_range=sv_range,
+                    observation_id="obs:h1-sigma-min",
+                    observed_value=_to_dec(max(0.0, min_h1_sv), 4),
+                ),
+                KOmegaContractChannelBinding(
+                    channel_id="channel:interdimensional-betti-shift",
+                    value_type="integer",
+                    permitted_min=Decimal("0"),
+                    permitted_max=Decimal("20"),
+                    freshness_seconds=Decimal("10"),
+                    invariant_id="inv:betti-invariance",
+                    operator="equals",
+                    expected_range=betti_range,
+                    observation_id="obs:betti-shift",
+                    observed_value=Decimal(str(max(0, int(total_betti_shift)))),
+                ),
+            ),
+            extra_overall_pass=(photonic_unitarity_defect <= 1e-9),
+            evidence_id=f"evidence:wormhole:{ep_slug}{run_suffix}",
+            artifact_id=f"artifact:wormhole:{ep_slug}{run_suffix}",
+            artifact_uri=f"sol-decide://wormhole-homology/{episode_id}/chain-map-report.json",
+            provenance_refs=provenance_refs,
+            policy_digest_key="sol-wormhole-homology-gate",
+            policy_name="policy:sol-wormhole-homology-pre-execution",
+            decision_id=f"decision:wormhole:{ep_slug}{run_suffix}",
+            quarantine_reasons_fn=_wh_q_reasons,
+            quarantine_explanation=(
                 f"Wormhole bridge {episode_id} quarantined: chain-map commutation defect={max_comm_defect:.6e}, "
                 f"Exciton divergence leak={max_div_leak:.6e}, sigma_min(H_1)={min_h1_sv:.4f}."
-            )
-            unmet: Tuple[str, ...] = ("HOMOLOGICAL_CHAIN_MAP_COMMUTATION",)
-            transition = NextTransition.INVESTIGATE_AND_CLEAR_QUARANTINE
-        else:
-            status = PolicyStatus.ELIGIBLE
-            extra = (
-                ("COHOMOLOGICAL_QUARANTINE_CLEARED", "WORMHOLE_HOMOLOGY_ISOMORPHISM_VERIFIED")
-                if prior_quarantined_state_digest
-                else ("WORMHOLE_HOMOLOGY_ISOMORPHISM_VERIFIED",)
-            )
-            reason_codes = ("ALL_SHEAF_AND_GIANT_INVARIANTS_PASSED",) + extra
-            explanation = (
+            ),
+            quarantine_unmet=("HOMOLOGICAL_CHAIN_MAP_COMMUTATION",),
+            eligible_reasons=("ALL_SHEAF_AND_GIANT_INVARIANTS_PASSED",) + elig_extra,
+            eligible_explanation=(
                 f"Wormhole bridge {episode_id} verified: d^(Y) f = f d^(X) across 3D -> 4D -> 2D -> Photonic U(N) "
                 f"substrates (defect={max_comm_defect:.2e}, div={max_div_leak:.2e}, sigma_min={min_h1_sv:.4f})."
-            )
-            unmet = ()
-            transition = NextTransition.RELEASE_REVIEW
-
-        decision_dict: dict[str, object] = {
-            "schema_name": "policy_decision",
-            "schema_version": SCHEMA_VERSION,
-            "decision_id": f"decision:wormhole:{ep_slug}{run_suffix}"[:128],
-            "status": status,
-            "proposal_digest": proposal.semantic_digest(),
-            "evidence_digest": evidence.semantic_digest(),
-            "policy_name": "policy:sol-wormhole-homology-pre-execution",
-            "policy_version": "1.0.0",
-            "policy_digest": policy_id_digest,
-            "reason_codes": reason_codes,
-            "explanation": explanation,
-            "unmet_requirements": unmet,
-            "next_transition": transition,
-            "decided_at": now_utc,
-        }
-        decision_dict["decision_digest"] = digest_data(decision_dict)
-        policy_decision = PolicyDecision.model_validate(decision_dict)
-
-        ev1 = create_runtime_event(
-            event_id="event:run-opened",
-            run_id=run_id,
-            sequence_number=1,
-            event_type=EventType.RUN_OPENED,
-            occurred_at=now_utc,
-            payload=RunOpenedPayload(
-                experiment_plan_digest=plan.semantic_digest(),
-                capability_manifest_digest=manifest.semantic_digest(),
             ),
-            previous_event_digest=None,
-        )
-        ev2 = create_runtime_event(
-            event_id="event:proposal-recorded",
-            run_id=run_id,
-            sequence_number=2,
-            event_type=EventType.PROPOSAL_RECORDED,
-            occurred_at=now_utc,
-            payload=ProposalRecordedPayload(
-                proposal_digest=proposal.semantic_digest(),
-                experiment_plan_digest=plan.semantic_digest(),
-                capability_manifest_digest=manifest.semantic_digest(),
-            ),
-            previous_event_digest=ev1.event_digest,
-        )
-        ev3 = create_runtime_event(
-            event_id="event:evidence-recorded",
-            run_id=run_id,
-            sequence_number=3,
-            event_type=EventType.EVIDENCE_RECORDED,
-            occurred_at=now_utc,
-            payload=EvidenceRecordedPayload(
-                evidence_digest=evidence.semantic_digest(),
-                proposal_digest=proposal.semantic_digest(),
-                experiment_plan_digest=plan.semantic_digest(),
-                capability_manifest_digest=manifest.semantic_digest(),
-            ),
-            previous_event_digest=ev2.event_digest,
-        )
-        ev4 = create_runtime_event(
-            event_id="event:policy-decision-recorded",
-            run_id=run_id,
-            sequence_number=4,
-            event_type=EventType.POLICY_DECISION_RECORDED,
-            occurred_at=now_utc,
-            payload=PolicyDecisionRecordedPayload(
-                policy_decision_digest=policy_decision.semantic_digest(),
-                policy_status=policy_decision.status,
-                proposal_digest=proposal.semantic_digest(),
-                evidence_digest=evidence.semantic_digest(),
-            ),
-            previous_event_digest=ev3.event_digest,
-        )
-        events = (ev1, ev2, ev3, ev4)
-        final_state = replay_events(events)
-
-        return SolEdgeGovernanceArtifact(
-            manifest=manifest,
-            plan=plan,
-            proposal=proposal,
-            evidence=evidence,
-            policy_decision=policy_decision,
-            events=events,
-            final_runtime_state=final_state,
         )
 
 

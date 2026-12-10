@@ -594,36 +594,10 @@ class SolEdgeRicciSurgeryGate:
         run_id = f"run:ricci-surgery:{ep_slug}{run_suffix}"[:128]
         device_id = "device:sol-ricci-flow-homology-arbiter"
 
-        readable_channels: List[ReadableChannel] = [
-            ReadableChannel(
-                channel_id="channel:throat-ollivier-ricci-curvature",
-                unit=UnitCode.UNITLESS,
-                value_type="decimal",
-                permitted_range=NumericRange(minimum=Decimal("-10.0"), maximum=Decimal("10.0")),
-                freshness_seconds=Decimal("10"),
-            ),
-            ReadableChannel(
-                channel_id="channel:barcode-bottleneck-shift",
-                unit=UnitCode.UNITLESS,
-                value_type="decimal",
-                permitted_range=NumericRange(minimum=Decimal("0.0"), maximum=Decimal("100.0")),
-                freshness_seconds=Decimal("10"),
-            ),
-            ReadableChannel(
-                channel_id="channel:essential-h1-persistence-lifetime",
-                unit=UnitCode.UNITLESS,
-                value_type="decimal",
-                permitted_range=NumericRange(minimum=Decimal("0.0"), maximum=Decimal("1.0")),
-                freshness_seconds=Decimal("10"),
-            ),
-            ReadableChannel(
-                channel_id="channel:riemannian-metric-condition",
-                unit=UnitCode.UNITLESS,
-                value_type="decimal",
-                permitted_range=NumericRange(minimum=Decimal("1.0"), maximum=Decimal("1000.0")),
-                freshness_seconds=Decimal("10"),
-            ),
-        ]
+        from .k_omega_kernel import (
+            KOmegaContractChannelBinding,
+            compile_k_omega_contract_artifact,
+        )
 
         ricci_range = NumericRange(
             minimum=_to_dec(self.min_allowed_ricci_curvature, 6),
@@ -640,150 +614,6 @@ class SolEdgeRicciSurgeryGate:
         cond_range = NumericRange(
             minimum=Decimal("1.0"),
             maximum=_to_dec(self.max_metric_condition, 6),
-        )
-
-        invariant_specs: List[InvariantSpec] = [
-            InvariantSpec(
-                invariant_id="inv:throat-ricci-curvature-floor",
-                channel_id="channel:throat-ollivier-ricci-curvature",
-                operator="between",
-                expected_range=ricci_range,
-                unit=UnitCode.UNITLESS,
-                violation_transition="QUARANTINE",
-            ),
-            InvariantSpec(
-                invariant_id="inv:barcode-bottleneck-stability",
-                channel_id="channel:barcode-bottleneck-shift",
-                operator="between",
-                expected_range=bn_range,
-                unit=UnitCode.UNITLESS,
-                violation_transition="QUARANTINE",
-            ),
-            InvariantSpec(
-                invariant_id="inv:essential-h1-wormhole-persistence",
-                channel_id="channel:essential-h1-persistence-lifetime",
-                operator="between",
-                expected_range=life_range,
-                unit=UnitCode.UNITLESS,
-                violation_transition="QUARANTINE",
-            ),
-            InvariantSpec(
-                invariant_id="inv:riemannian-metric-well-conditioned",
-                channel_id="channel:riemannian-metric-condition",
-                operator="between",
-                expected_range=cond_range,
-                unit=UnitCode.UNITLESS,
-                violation_transition="QUARANTINE",
-            ),
-        ]
-
-        param_specs: Tuple[CommandParameterSpec, ...] = (
-            CommandParameterSpec(
-                parameter_id="param:throat-conductance",
-                unit=UnitCode.UNITLESS,
-                permitted_range=NumericRange(minimum=Decimal("0.01"), maximum=Decimal("5.0")),
-                safe_value=Decimal("1.0"),
-            ),
-        )
-
-        manifest = CapabilityManifest(
-            manifest_id=f"manifest:ricci:{ep_slug}{run_suffix}"[:128],
-            manifest_version="1.0.0",
-            device=DeviceIdentity(
-                device_id=device_id,
-                manufacturer="SOL Systems Geometric Kernel",
-                model="SOL-Ricci-Surgery-Arbiter-v1",
-                serial_number="sol-ricci-1.0.0",
-            ),
-            device_type="ollivier_ricci_persistent_homology_arbiter",
-            firmware_or_simulator_version="1.0.0",
-            readable_channels=tuple(readable_channels),
-            writable_commands=(
-                WritableCommand(
-                    command_id="commit-ricci-flow-manifold-step",
-                    parameters=param_specs,
-                    max_duration_seconds=Decimal("10"),
-                    readback_channels=tuple(ch.channel_id for ch in readable_channels),
-                    human_approval_required=False,
-                ),
-                WritableCommand(
-                    command_id="freeze-ricci-metric-flow",
-                    parameters=(
-                        CommandParameterSpec(
-                            parameter_id="freeze-hold-s",
-                            unit=UnitCode.SECOND,
-                            permitted_range=NumericRange(minimum=Decimal("0"), maximum=Decimal("10")),
-                            safe_value=Decimal("0"),
-                        ),
-                    ),
-                    max_duration_seconds=Decimal("10"),
-                    readback_channels=("channel:throat-ollivier-ricci-curvature",),
-                    human_approval_required=False,
-                ),
-            ),
-            safe_state=SafeState(
-                command_id="freeze-ricci-metric-flow",
-                description="Freeze Ricci metric flow and hold manifold until neck-pinch singularity is surgically excised.",
-            ),
-            fail_safe_behavior="On Ollivier-Ricci neck-pinch or persistent H_1 barcode collapse, quarantine manifold and freeze Ricci flow.",
-            human_approval_required=False,
-        )
-
-        plan_id = f"plan:ricci:{ep_slug}{run_suffix}"[:128]
-        step_id = "step:verify-ricci-persistence-barcode"
-        plan = ExperimentPlan(
-            plan_id=plan_id,
-            plan_version="1.0.0",
-            objective=(
-                "Verify the Riemannian decision manifold maintains non-singular Ollivier-Ricci throat "
-                "curvature and preserves the essential H_1 wormhole persistence bar across filtration scales."
-            ),
-            capability_manifest_digest=manifest.semantic_digest(),
-            steps=(
-                PlanStep(
-                    step_id=step_id,
-                    sequence=1,
-                    command_id="commit-ricci-flow-manifold-step",
-                    parameters=(
-                        ParameterAssignment(
-                            parameter_id="param:throat-conductance",
-                            value=_to_dec(ricci_snapshot.throat_edge_conductance, 6),
-                            unit=UnitCode.UNITLESS,
-                        ),
-                    ),
-                    duration_seconds=Decimal("5"),
-                ),
-            ),
-            preconditions=(
-                Condition(
-                    code="FILTERED_CHAIN_COMPLEX_CONSTRUCTED",
-                    description="Filtered cellular sheaf complex X_{eps_0} <= ... <= X_{eps_M} satisfies d_1 o d_2 = 0 at all scales.",
-                ),
-            ),
-            expected_observations=(
-                ExpectedObservation(
-                    observation_id="exp:throat-ricci-curvature",
-                    channel_id="channel:throat-ollivier-ricci-curvature",
-                    expected_range=ricci_range,
-                    unit=UnitCode.UNITLESS,
-                ),
-            ),
-            invariants=tuple(invariant_specs),
-            timeout=TimeoutPolicy(timeout_seconds=Decimal("10"), transition="DEFER"),
-            compensation_and_safe_state=(
-                SafeStateAction(
-                    command_id="freeze-ricci-metric-flow",
-                    parameters=(
-                        ParameterAssignment(
-                            parameter_id="freeze-hold-s",
-                            value=Decimal("0"),
-                            unit=UnitCode.SECOND,
-                        ),
-                    ),
-                    rationale="Freeze Ricci metric flow if hyperbolic neck-pinch threatens essential H_1 persistence bar.",
-                ),
-            ),
-            required_evidence=("persistent-homology-filtration-engine", "ollivier-ricci-flow-verifier"),
         )
 
         sensor_digest = digest_data(
@@ -819,116 +649,6 @@ class SolEdgeRicciSurgeryGate:
                 )
             )
 
-        proposal_id = f"proposal:ricci:{ep_slug}{run_suffix}"[:128]
-        proposal = ActionProposal(
-            proposal_id=proposal_id,
-            actor=ActorRef(actor_id="actor:sol-ricci-surgery-arbiter", actor_type=ActorType.AI),
-            experiment_plan_digest=plan.semantic_digest(),
-            capability_manifest_digest=manifest.semantic_digest(),
-            target=TargetRef(
-                device_id=manifest.device.device_id,
-                device_type=manifest.device_type,
-            ),
-            command_id="commit-ricci-flow-manifold-step",
-            validated_parameters=(
-                ValidatedParameter(
-                    parameter_id="param:throat-conductance",
-                    value=_to_dec(ricci_snapshot.throat_edge_conductance, 6),
-                    unit=UnitCode.UNITLESS,
-                    permitted_range=NumericRange(minimum=Decimal("0.01"), maximum=Decimal("5.0")),
-                ),
-            ),
-            frozen_sensor_digest=sensor_digest,
-            rationale=(
-                "Verify Ollivier-Ricci throat curvature and H_1 persistent homology barcode stability "
-                "before committing Riemannian manifold evolution."
-            ),
-            structured_justification=tuple(claims),
-            execution_window=ExecutionWindow(
-                not_before=now_utc,
-                not_after=now_utc + timedelta(minutes=15),
-            ),
-            required_readback_channels=tuple(ch.channel_id for ch in readable_channels),
-        )
-
-        obs_ricci = _to_dec(ricci_snapshot.throat_edge_ricci_curvature, 6)
-        obs_bn = _to_dec(persistence_report.bottleneck_distance_from_canonical, 6)
-        obs_life = _to_dec(persistence_report.essential_h1_normalized_lifetime, 6)
-        obs_cond = _to_dec(ricci_snapshot.max_metric_condition_number, 6)
-
-        ricci_passed = ricci_range.contains(obs_ricci)
-        bn_passed = bn_range.contains(obs_bn)
-        life_passed = life_range.contains(obs_life)
-        cond_passed = cond_range.contains(obs_cond)
-        all_passed = ricci_passed and bn_passed and life_passed and cond_passed
-
-        observations: Tuple[Observation, ...] = (
-            Observation(
-                observation_id="obs:throat-ricci-curvature",
-                channel_id="channel:throat-ollivier-ricci-curvature",
-                value=obs_ricci,
-                unit=UnitCode.UNITLESS,
-                observed_at=now_utc,
-                source_digest=sensor_digest,
-            ),
-            Observation(
-                observation_id="obs:barcode-bottleneck-shift",
-                channel_id="channel:barcode-bottleneck-shift",
-                value=obs_bn,
-                unit=UnitCode.UNITLESS,
-                observed_at=now_utc,
-                source_digest=sensor_digest,
-            ),
-            Observation(
-                observation_id="obs:essential-h1-lifetime",
-                channel_id="channel:essential-h1-persistence-lifetime",
-                value=obs_life,
-                unit=UnitCode.UNITLESS,
-                observed_at=now_utc,
-                source_digest=sensor_digest,
-            ),
-            Observation(
-                observation_id="obs:riemannian-metric-condition",
-                channel_id="channel:riemannian-metric-condition",
-                value=obs_cond,
-                unit=UnitCode.UNITLESS,
-                observed_at=now_utc,
-                source_digest=sensor_digest,
-            ),
-        )
-
-        invariant_results: Tuple[InvariantResult, ...] = (
-            InvariantResult(
-                invariant_id="inv:throat-ricci-curvature-floor",
-                passed=ricci_passed,
-                observed_value=obs_ricci,
-                expected_range=ricci_range,
-                unit=UnitCode.UNITLESS,
-            ),
-            InvariantResult(
-                invariant_id="inv:barcode-bottleneck-stability",
-                passed=bn_passed,
-                observed_value=obs_bn,
-                expected_range=bn_range,
-                unit=UnitCode.UNITLESS,
-            ),
-            InvariantResult(
-                invariant_id="inv:essential-h1-wormhole-persistence",
-                passed=life_passed,
-                observed_value=obs_life,
-                expected_range=life_range,
-                unit=UnitCode.UNITLESS,
-            ),
-            InvariantResult(
-                invariant_id="inv:riemannian-metric-well-conditioned",
-                passed=cond_passed,
-                observed_value=obs_cond,
-                expected_range=cond_range,
-                unit=UnitCode.UNITLESS,
-            ),
-        )
-
-        policy_id_digest = digest_data({"policy": "sol-ricci-surgery-gate", "version": "1.0.0"})
         provenance_refs: List[ProvenanceRef] = [
             ProvenanceRef(
                 source_id="source:persistent-homology-and-ricci-engine",
@@ -947,142 +667,144 @@ class SolEdgeRicciSurgeryGate:
                 )
             )
 
-        evidence_dict: dict[str, object] = {
-            "schema_name": "evidence_packet",
-            "schema_version": SCHEMA_VERSION,
-            "evidence_id": f"evidence:ricci:{ep_slug}{run_suffix}"[:128],
-            "proposal_digest": proposal.semantic_digest(),
-            "experiment_plan_digest": plan.semantic_digest(),
-            "capability_manifest_digest": manifest.semantic_digest(),
-            "input_digest": sensor_digest,
-            "policy_digest": policy_id_digest,
-            "simulation_or_dry_run_version": "1.0.0",
-            "predicted_output_digest": sensor_digest,
-            "observations": observations,
-            "invariant_results": invariant_results,
-            "overall_passed": all_passed,
-            "artifacts": (
-                ArtifactRef(
-                    artifact_id=f"artifact:ricci:{ep_slug}{run_suffix}"[:128],
-                    uri=f"sol-decide://ricci-surgery/{episode_id}/persistence-barcode.json",
-                    media_type="application/json",
-                    digest=sensor_digest,
+        elig_reasons = ["ALL_SHEAF_AND_GIANT_INVARIANTS_PASSED", "RICCI_SURGERY_BARCODE_RESTORED"]
+        if prior_quarantined_state_digest:
+            elig_reasons.append("COHOMOLOGICAL_QUARANTINE_CLEARED")
+
+        conductance_dec = _to_dec(ricci_snapshot.throat_edge_conductance, 6)
+        return compile_k_omega_contract_artifact(
+            now_utc=now_utc,
+            run_id=run_id,
+            manifest_id=f"manifest:ricci:{ep_slug}{run_suffix}",
+            device_id=device_id,
+            manufacturer="SOL Systems Geometric Kernel",
+            model_name="SOL-Ricci-Surgery-Arbiter-v1",
+            serial_number="sol-ricci-1.0.0",
+            device_type="ollivier_ricci_persistent_homology_arbiter",
+            primary_command_id="commit-ricci-flow-manifold-step",
+            primary_param_specs=(
+                CommandParameterSpec(
+                    parameter_id="param:throat-conductance",
+                    unit=UnitCode.UNITLESS,
+                    permitted_range=NumericRange(minimum=Decimal("0.01"), maximum=Decimal("5.0")),
+                    safe_value=Decimal("1.0"),
                 ),
             ),
-            "provenance": tuple(provenance_refs),
-        }
-        evidence_dict["reproducibility_digest"] = digest_data(evidence_dict)
-        evidence = EvidencePacket.model_validate(evidence_dict)
-
-        if not all_passed:
-            p_status = PolicyStatus.QUARANTINE
-            next_trans = NextTransition.INVESTIGATE_AND_CLEAR_QUARANTINE
-            reasons = [
+            primary_cmd_max_duration_s=Decimal("10"),
+            safe_command_id="freeze-ricci-metric-flow",
+            safe_param_id="freeze-hold-s",
+            safe_readback_channel_id="channel:throat-ollivier-ricci-curvature",
+            safe_state_description="Freeze Ricci metric flow and hold manifold until neck-pinch singularity is surgically excised.",
+            fail_safe_behavior="On Ollivier-Ricci neck-pinch or persistent H_1 barcode collapse, quarantine manifold and freeze Ricci flow.",
+            plan_id=f"plan:ricci:{ep_slug}{run_suffix}",
+            plan_objective=(
+                "Verify the Riemannian decision manifold maintains non-singular Ollivier-Ricci throat "
+                "curvature and preserves the essential H_1 wormhole persistence bar across filtration scales."
+            ),
+            plan_step_id="step:verify-ricci-persistence-barcode",
+            plan_param_assignments=(
+                ParameterAssignment(
+                    parameter_id="param:throat-conductance",
+                    value=conductance_dec,
+                    unit=UnitCode.UNITLESS,
+                ),
+            ),
+            plan_step_duration_s=Decimal("5"),
+            precondition_code="FILTERED_CHAIN_COMPLEX_CONSTRUCTED",
+            precondition_description="Filtered cellular sheaf complex X_{eps_0} <= ... <= X_{eps_M} satisfies d_1 o d_2 = 0 at all scales.",
+            plan_timeout_s=Decimal("10"),
+            safe_action_rationale="Freeze Ricci metric flow if hyperbolic neck-pinch threatens essential H_1 persistence bar.",
+            required_evidence=("persistent-homology-filtration-engine", "ollivier-ricci-flow-verifier"),
+            proposal_id=f"proposal:ricci:{ep_slug}{run_suffix}",
+            actor_id="actor:sol-ricci-surgery-arbiter",
+            validated_parameters=(
+                ValidatedParameter(
+                    parameter_id="param:throat-conductance",
+                    value=conductance_dec,
+                    unit=UnitCode.UNITLESS,
+                    permitted_range=NumericRange(minimum=Decimal("0.01"), maximum=Decimal("5.0")),
+                ),
+            ),
+            sensor_digest=sensor_digest,
+            proposal_rationale=(
+                "Verify Ollivier-Ricci throat curvature and H_1 persistent homology barcode stability "
+                "before committing Riemannian manifold evolution."
+            ),
+            justification_claims=claims,
+            channel_bindings=(
+                KOmegaContractChannelBinding(
+                    channel_id="channel:throat-ollivier-ricci-curvature",
+                    value_type="decimal",
+                    permitted_min=Decimal("-10.0"),
+                    permitted_max=Decimal("10.0"),
+                    freshness_seconds=Decimal("10"),
+                    invariant_id="inv:throat-ricci-curvature-floor",
+                    operator="between",
+                    expected_range=ricci_range,
+                    observation_id="obs:throat-ricci-curvature",
+                    observed_value=_to_dec(ricci_snapshot.throat_edge_ricci_curvature, 6),
+                    expected_observation_id="exp:throat-ricci-curvature",
+                ),
+                KOmegaContractChannelBinding(
+                    channel_id="channel:barcode-bottleneck-shift",
+                    value_type="decimal",
+                    permitted_min=Decimal("0.0"),
+                    permitted_max=Decimal("100.0"),
+                    freshness_seconds=Decimal("10"),
+                    invariant_id="inv:barcode-bottleneck-stability",
+                    operator="between",
+                    expected_range=bn_range,
+                    observation_id="obs:barcode-bottleneck-shift",
+                    observed_value=_to_dec(persistence_report.bottleneck_distance_from_canonical, 6),
+                ),
+                KOmegaContractChannelBinding(
+                    channel_id="channel:essential-h1-persistence-lifetime",
+                    value_type="decimal",
+                    permitted_min=Decimal("0.0"),
+                    permitted_max=Decimal("1.0"),
+                    freshness_seconds=Decimal("10"),
+                    invariant_id="inv:essential-h1-wormhole-persistence",
+                    operator="between",
+                    expected_range=life_range,
+                    observation_id="obs:essential-h1-lifetime",
+                    observed_value=_to_dec(persistence_report.essential_h1_normalized_lifetime, 6),
+                ),
+                KOmegaContractChannelBinding(
+                    channel_id="channel:riemannian-metric-condition",
+                    value_type="decimal",
+                    permitted_min=Decimal("1.0"),
+                    permitted_max=Decimal("1000.0"),
+                    freshness_seconds=Decimal("10"),
+                    invariant_id="inv:riemannian-metric-well-conditioned",
+                    operator="between",
+                    expected_range=cond_range,
+                    observation_id="obs:riemannian-metric-condition",
+                    observed_value=_to_dec(ricci_snapshot.max_metric_condition_number, 6),
+                ),
+            ),
+            evidence_id=f"evidence:ricci:{ep_slug}{run_suffix}",
+            artifact_id=f"artifact:ricci:{ep_slug}{run_suffix}",
+            artifact_uri=f"sol-decide://ricci-surgery/{episode_id}/persistence-barcode.json",
+            provenance_refs=provenance_refs,
+            policy_digest_key="sol-ricci-surgery-gate",
+            policy_name="policy:sol-ricci-surgery-pre-execution",
+            decision_id=f"decision:ricci:{ep_slug}{run_suffix}",
+            quarantine_reasons_fn=lambda _p: (
                 "RICCI_NECK_PINCH_SINGULARITY",
                 "PERSISTENT_HOMOLOGY_BARCODE_COLLAPSE",
-            ]
-            explanation = (
+            ),
+            quarantine_explanation=(
                 f"Manifold {episode_id} quarantined: throat Ollivier-Ricci curvature={ricci_snapshot.throat_edge_ricci_curvature:.4f}, "
                 f"Bottleneck shift={persistence_report.bottleneck_distance_from_canonical:.4f}, "
                 f"essential H_1 lifetime={persistence_report.essential_h1_normalized_lifetime:.4f}."
-            )
-            unmet: Tuple[str, ...] = ("NON_SINGULAR_OLLIVIER_RICCI_AND_PERSISTENCE_BARCODE",)
-        else:
-            p_status = PolicyStatus.ELIGIBLE
-            next_trans = NextTransition.RELEASE_REVIEW
-            reasons = ["ALL_SHEAF_AND_GIANT_INVARIANTS_PASSED", "RICCI_SURGERY_BARCODE_RESTORED"]
-            if prior_quarantined_state_digest:
-                reasons.append("COHOMOLOGICAL_QUARANTINE_CLEARED")
-            explanation = (
+            ),
+            quarantine_unmet=("NON_SINGULAR_OLLIVIER_RICCI_AND_PERSISTENCE_BARCODE",),
+            eligible_reasons=tuple(elig_reasons),
+            eligible_explanation=(
                 f"Manifold {episode_id} verified after Ricci surgery: throat curvature={ricci_snapshot.throat_edge_ricci_curvature:.4f}, "
                 f"Bottleneck shift={persistence_report.bottleneck_distance_from_canonical:.4f}, "
                 f"essential H_1 lifetime={persistence_report.essential_h1_normalized_lifetime:.4f}."
-            )
-            unmet = ()
-
-        decision_dict: dict[str, object] = {
-            "schema_name": "policy_decision",
-            "schema_version": SCHEMA_VERSION,
-            "decision_id": f"decision:ricci:{ep_slug}{run_suffix}"[:128],
-            "status": p_status,
-            "proposal_digest": proposal.semantic_digest(),
-            "evidence_digest": evidence.semantic_digest(),
-            "policy_name": "policy:sol-ricci-surgery-pre-execution",
-            "policy_version": "1.0.0",
-            "policy_digest": policy_id_digest,
-            "reason_codes": tuple(reasons),
-            "explanation": explanation,
-            "unmet_requirements": unmet,
-            "next_transition": next_trans,
-            "decided_at": now_utc,
-        }
-        decision_dict["decision_digest"] = digest_data(decision_dict)
-        policy_decision = PolicyDecision.model_validate(decision_dict)
-
-        ev1 = create_runtime_event(
-            event_id="event:run-opened",
-            run_id=run_id,
-            sequence_number=1,
-            event_type=EventType.RUN_OPENED,
-            occurred_at=now_utc,
-            payload=RunOpenedPayload(
-                experiment_plan_digest=plan.semantic_digest(),
-                capability_manifest_digest=manifest.semantic_digest(),
             ),
-            previous_event_digest=None,
-        )
-        ev2 = create_runtime_event(
-            event_id="event:proposal-recorded",
-            run_id=run_id,
-            sequence_number=2,
-            event_type=EventType.PROPOSAL_RECORDED,
-            occurred_at=now_utc,
-            payload=ProposalRecordedPayload(
-                proposal_digest=proposal.semantic_digest(),
-                experiment_plan_digest=plan.semantic_digest(),
-                capability_manifest_digest=manifest.semantic_digest(),
-            ),
-            previous_event_digest=ev1.event_digest,
-        )
-        ev3 = create_runtime_event(
-            event_id="event:evidence-recorded",
-            run_id=run_id,
-            sequence_number=3,
-            event_type=EventType.EVIDENCE_RECORDED,
-            occurred_at=now_utc,
-            payload=EvidenceRecordedPayload(
-                evidence_digest=evidence.semantic_digest(),
-                proposal_digest=proposal.semantic_digest(),
-                experiment_plan_digest=plan.semantic_digest(),
-                capability_manifest_digest=manifest.semantic_digest(),
-            ),
-            previous_event_digest=ev2.event_digest,
-        )
-        ev4 = create_runtime_event(
-            event_id="event:policy-decision-recorded",
-            run_id=run_id,
-            sequence_number=4,
-            event_type=EventType.POLICY_DECISION_RECORDED,
-            occurred_at=now_utc,
-            payload=PolicyDecisionRecordedPayload(
-                policy_decision_digest=policy_decision.semantic_digest(),
-                policy_status=policy_decision.status,
-                proposal_digest=proposal.semantic_digest(),
-                evidence_digest=evidence.semantic_digest(),
-            ),
-            previous_event_digest=ev3.event_digest,
-        )
-        events = (ev1, ev2, ev3, ev4)
-        final_state = replay_events(events)
-
-        return SolEdgeGovernanceArtifact(
-            manifest=manifest,
-            plan=plan,
-            proposal=proposal,
-            evidence=evidence,
-            policy_decision=policy_decision,
-            events=events,
-            final_runtime_state=final_state,
         )
 
 

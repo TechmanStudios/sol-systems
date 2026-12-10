@@ -226,21 +226,31 @@ def build_k_omega_four_event_chain(
     cycle_run_id: str,
     occurred_at: datetime,
     policy_enum: PolicyStatus,
-    manifest_payload: Dict[str, Any],
-    plan_payload: Dict[str, Any],
-    proposal_payload: Dict[str, Any],
-    evidence_payload: Dict[str, Any],
-    decision_payload: Dict[str, Any],
+    manifest_payload: Optional[Dict[str, Any]] = None,
+    plan_payload: Optional[Dict[str, Any]] = None,
+    proposal_payload: Optional[Dict[str, Any]] = None,
+    evidence_payload: Optional[Dict[str, Any]] = None,
+    decision_payload: Optional[Dict[str, Any]] = None,
     event_ids: Optional[Tuple[str, str, str, str]] = None,
+    precomputed_digests: Optional[Tuple[str, str, str, str, str]] = None,
 ) -> KOmegaFourEventChainResult:
     """
     Constructs and Deterministically Replays a 4-event `sol-edge` cycle chain under `I_1`.
     """
-    manifest_digest = digest_data(manifest_payload)
-    plan_digest = digest_data(plan_payload)
-    proposal_digest = digest_data(proposal_payload)
-    evidence_digest = digest_data(evidence_payload)
-    decision_digest = digest_data(decision_payload)
+    if precomputed_digests is not None:
+        (
+            manifest_digest,
+            plan_digest,
+            proposal_digest,
+            evidence_digest,
+            decision_digest,
+        ) = precomputed_digests
+    else:
+        manifest_digest = digest_data(manifest_payload or {})
+        plan_digest = digest_data(plan_payload or {})
+        proposal_digest = digest_data(proposal_payload or {})
+        evidence_digest = digest_data(evidence_payload or {})
+        decision_digest = digest_data(decision_payload or {})
 
     eids = event_ids or (
         f"ev:{cycle_run_id}:1",
@@ -1450,6 +1460,690 @@ def verify_k_omega_invariant_corpus(repo_root: Optional[Path] = None) -> Dict[st
         "sacred_sol_engine_sha256": SACRED_SOL_ENGINE_SHA256,
     }
     payload["corpus_digest"] = "sha256:" + hashlib.sha256(
+        json.dumps(payload, sort_keys=True).encode("utf-8")
+    ).hexdigest()
+    return payload
+
+
+# ---------------------------------------------------------------------------
+# Phase-3 Frontiers A–O Extensions: Seeded Cycle Events, Full 5-Contract
+# `SolEdgeGovernanceArtifact` Compiler, and Complete 26-Frontier ADK Atlas
+# ---------------------------------------------------------------------------
+
+
+def sanitize_for_sol_edge_digest(value: Any) -> Any:
+    """Convert floats to canonical 6-decimal strings for RFC-8785 `digest_data`."""
+    if isinstance(value, float):
+        return f"{value:.6f}"
+    if isinstance(value, dict):
+        return {str(k): sanitize_for_sol_edge_digest(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [sanitize_for_sol_edge_digest(v) for v in value]
+    return value
+
+
+def build_k_omega_seeded_cycle_events(
+    *,
+    run_id: str,
+    cycle_index: int,
+    designation: str,
+    policy_status: PolicyStatus,
+    payload_seed: Dict[str, Any],
+    default_timestamp: datetime,
+    event_tag: str = "c",
+    occurred_at: Optional[datetime] = None,
+) -> Tuple[Tuple[RuntimeEvent, ...], str]:
+    """
+    Canonical seeded 4-event `sol-edge` cycle stream unifying Frontiers I, J, and O
+    (`build_sol_edge_cycle_events` and `build_wgsl_prover_cycle_events`).
+    """
+    ts = occurred_at or default_timestamp
+    safe_seed = sanitize_for_sol_edge_digest(payload_seed)
+    chain = build_k_omega_four_event_chain(
+        cycle_run_id=run_id,
+        occurred_at=ts,
+        policy_enum=policy_status,
+        manifest_payload={"schema": "capability_manifest", "run_id": run_id, "designation": designation},
+        plan_payload={
+            "schema": "experiment_plan",
+            "run_id": run_id,
+            "cycle_index": cycle_index,
+            "designation": designation,
+        },
+        proposal_payload={
+            "schema": "proposal",
+            "run_id": run_id,
+            "cycle_index": cycle_index,
+            "designation": designation,
+            "payload": safe_seed,
+        },
+        evidence_payload={
+            "schema": "evidence",
+            "run_id": run_id,
+            "cycle_index": cycle_index,
+            "designation": designation,
+            "payload": safe_seed,
+        },
+        decision_payload={
+            "schema": "policy_decision",
+            "run_id": run_id,
+            "cycle_index": cycle_index,
+            "designation": designation,
+            "status": policy_status.value,
+            "payload": safe_seed,
+        },
+        event_ids=(
+            f"event:{event_tag}{cycle_index}:run-opened",
+            f"event:{event_tag}{cycle_index}:proposal-recorded",
+            f"event:{event_tag}{cycle_index}:evidence-recorded",
+            f"event:{event_tag}{cycle_index}:policy-decision-recorded",
+        ),
+    )
+    return chain.events, chain.state_digest
+
+
+@dataclass(frozen=True)
+class KOmegaContractChannelBinding:
+    """Declarative channel + invariant + observation specification for full `sol-edge` gates."""
+
+    channel_id: str
+    value_type: str
+    permitted_min: Any
+    permitted_max: Any
+    freshness_seconds: Any
+    invariant_id: str
+    operator: str
+    expected_range: Any
+    observation_id: str
+    observed_value: Any
+    source_digest: Optional[str] = None
+    expected_observation_id: Optional[str] = None
+
+
+def compile_k_omega_contract_artifact(
+    *,
+    now_utc: datetime,
+    run_id: str,
+    manifest_id: str,
+    device_id: str,
+    manufacturer: str,
+    model_name: str,
+    serial_number: str,
+    device_type: str,
+    primary_command_id: str,
+    primary_param_specs: Tuple[Any, ...],
+    primary_cmd_max_duration_s: Any,
+    safe_command_id: str,
+    safe_param_id: str,
+    safe_readback_channel_id: str,
+    safe_state_description: str,
+    fail_safe_behavior: str,
+    plan_id: str,
+    plan_objective: str,
+    plan_step_id: str,
+    plan_param_assignments: Tuple[Any, ...],
+    plan_step_duration_s: Any,
+    precondition_code: str,
+    precondition_description: str,
+    plan_timeout_s: Any,
+    safe_action_rationale: str,
+    required_evidence: Tuple[str, ...],
+    proposal_id: str,
+    actor_id: str,
+    validated_parameters: Tuple[Any, ...],
+    sensor_digest: str,
+    proposal_rationale: str,
+    justification_claims: Sequence[Any],
+    channel_bindings: Sequence[KOmegaContractChannelBinding],
+    extra_overall_pass: bool = True,
+    evidence_id: str,
+    artifact_id: str,
+    artifact_uri: str,
+    provenance_refs: Sequence[Any],
+    policy_digest_key: str,
+    policy_name: str,
+    decision_id: str,
+    quarantine_reasons_fn: Callable[[Tuple[bool, ...]], Tuple[str, ...]],
+    quarantine_explanation: str,
+    quarantine_unmet: Tuple[str, ...],
+    eligible_reasons: Tuple[str, ...],
+    eligible_explanation: str,
+) -> Any:
+    """
+    Compiles the full 5-contract (`CapabilityManifest`, `ExperimentPlan`, `ActionProposal`,
+    `EvidencePacket`, `PolicyDecision`) + 4-event hash-chained `SolEdgeGovernanceArtifact`
+    shared across Frontiers B, D, G, and H with 100.000% bit-exact SHA-256 digest parity.
+    """
+    from datetime import timedelta
+    from decimal import Decimal
+
+    from sol_decide.agentic.live_llm_elicitation import SolEdgeGovernanceArtifact
+    from sol_edge.contracts import (
+        SCHEMA_VERSION,
+        ActionProposal,
+        ActorRef,
+        ActorType,
+        ArtifactRef,
+        CapabilityManifest,
+        CommandParameterSpec,
+        Condition,
+        DeviceIdentity,
+        EvidencePacket,
+        ExecutionWindow,
+        ExpectedObservation,
+        ExperimentPlan,
+        InvariantResult,
+        InvariantSpec,
+        NextTransition,
+        NumericRange,
+        Observation,
+        ParameterAssignment,
+        PlanStep,
+        PolicyDecision,
+        ReadableChannel,
+        SafeState,
+        SafeStateAction,
+        TargetRef,
+        TimeoutPolicy,
+        UnitCode,
+        WritableCommand,
+    )
+
+    readable_channels: List[ReadableChannel] = []
+    invariant_specs: List[InvariantSpec] = []
+    expected_observations: List[ExpectedObservation] = []
+    observations: List[Observation] = []
+    invariant_results: List[InvariantResult] = []
+    channel_passes: List[bool] = []
+
+    for b in channel_bindings:
+        readable_channels.append(
+            ReadableChannel(
+                channel_id=b.channel_id,
+                unit=UnitCode.UNITLESS,
+                value_type=b.value_type,
+                permitted_range=NumericRange(minimum=b.permitted_min, maximum=b.permitted_max),
+                freshness_seconds=b.freshness_seconds,
+            )
+        )
+        invariant_specs.append(
+            InvariantSpec(
+                invariant_id=b.invariant_id,
+                channel_id=b.channel_id,
+                operator=b.operator,
+                expected_range=b.expected_range,
+                unit=UnitCode.UNITLESS,
+                violation_transition="QUARANTINE",
+            )
+        )
+        if b.expected_observation_id is not None:
+            expected_observations.append(
+                ExpectedObservation(
+                    observation_id=b.expected_observation_id,
+                    channel_id=b.channel_id,
+                    expected_range=b.expected_range,
+                    unit=UnitCode.UNITLESS,
+                )
+            )
+        observations.append(
+            Observation(
+                observation_id=b.observation_id,
+                channel_id=b.channel_id,
+                value=b.observed_value,
+                unit=UnitCode.UNITLESS,
+                observed_at=now_utc,
+                source_digest=b.source_digest or sensor_digest,
+            )
+        )
+        passed = bool(b.expected_range.contains(b.observed_value))
+        channel_passes.append(passed)
+        invariant_results.append(
+            InvariantResult(
+                invariant_id=b.invariant_id,
+                passed=passed,
+                observed_value=b.observed_value,
+                expected_range=b.expected_range,
+                unit=UnitCode.UNITLESS,
+            )
+        )
+
+    manifest = CapabilityManifest(
+        manifest_id=manifest_id[:128].rstrip("-_.:"),
+        manifest_version="1.0.0",
+        device=DeviceIdentity(
+            device_id=device_id,
+            manufacturer=manufacturer,
+            model=model_name,
+            serial_number=serial_number,
+        ),
+        device_type=device_type,
+        firmware_or_simulator_version="1.0.0",
+        readable_channels=tuple(readable_channels),
+        writable_commands=(
+            WritableCommand(
+                command_id=primary_command_id,
+                parameters=primary_param_specs,
+                max_duration_seconds=primary_cmd_max_duration_s,
+                readback_channels=tuple(ch.channel_id for ch in readable_channels),
+                human_approval_required=False,
+            ),
+            WritableCommand(
+                command_id=safe_command_id,
+                parameters=(
+                    CommandParameterSpec(
+                        parameter_id=safe_param_id,
+                        unit=UnitCode.SECOND,
+                        permitted_range=NumericRange(minimum=Decimal("0"), maximum=Decimal("10")),
+                        safe_value=Decimal("0"),
+                    ),
+                ),
+                max_duration_seconds=Decimal("10"),
+                readback_channels=(safe_readback_channel_id,),
+                human_approval_required=False,
+            ),
+        ),
+        safe_state=SafeState(
+            command_id=safe_command_id,
+            description=safe_state_description,
+        ),
+        fail_safe_behavior=fail_safe_behavior,
+        human_approval_required=False,
+    )
+
+    plan = ExperimentPlan(
+        plan_id=plan_id[:128].rstrip("-_.:"),
+        plan_version="1.0.0",
+        objective=plan_objective,
+        capability_manifest_digest=manifest.semantic_digest(),
+        steps=(
+            PlanStep(
+                step_id=plan_step_id,
+                sequence=1,
+                command_id=primary_command_id,
+                parameters=plan_param_assignments,
+                duration_seconds=plan_step_duration_s,
+            ),
+        ),
+        preconditions=(
+            Condition(
+                code=precondition_code,
+                description=precondition_description,
+            ),
+        ),
+        expected_observations=tuple(expected_observations),
+        invariants=tuple(invariant_specs),
+        timeout=TimeoutPolicy(timeout_seconds=plan_timeout_s, transition="DEFER"),
+        compensation_and_safe_state=(
+            SafeStateAction(
+                command_id=safe_command_id,
+                parameters=(
+                    ParameterAssignment(
+                        parameter_id=safe_param_id,
+                        value=Decimal("0"),
+                        unit=UnitCode.SECOND,
+                    ),
+                ),
+                rationale=safe_action_rationale,
+            ),
+        ),
+        required_evidence=required_evidence,
+    )
+
+    proposal = ActionProposal(
+        proposal_id=proposal_id[:128].rstrip("-_.:"),
+        actor=ActorRef(actor_id=actor_id, actor_type=ActorType.AI),
+        experiment_plan_digest=plan.semantic_digest(),
+        capability_manifest_digest=manifest.semantic_digest(),
+        target=TargetRef(
+            device_id=manifest.device.device_id,
+            device_type=manifest.device_type,
+        ),
+        command_id=primary_command_id,
+        validated_parameters=validated_parameters,
+        frozen_sensor_digest=sensor_digest,
+        rationale=proposal_rationale,
+        structured_justification=tuple(justification_claims),
+        execution_window=ExecutionWindow(
+            not_before=now_utc,
+            not_after=now_utc + timedelta(minutes=15),
+        ),
+        required_readback_channels=tuple(ch.channel_id for ch in readable_channels),
+    )
+
+    overall_passed = bool(all(channel_passes) and extra_overall_pass)
+    policy_id_digest = digest_data({"policy": policy_digest_key, "version": "1.0.0"})
+
+    evidence_dict: Dict[str, object] = {
+        "schema_name": "evidence_packet",
+        "schema_version": SCHEMA_VERSION,
+        "evidence_id": evidence_id[:128].rstrip("-_.:"),
+        "proposal_digest": proposal.semantic_digest(),
+        "experiment_plan_digest": plan.semantic_digest(),
+        "capability_manifest_digest": manifest.semantic_digest(),
+        "input_digest": sensor_digest,
+        "policy_digest": policy_id_digest,
+        "simulation_or_dry_run_version": "1.0.0",
+        "predicted_output_digest": sensor_digest,
+        "observations": tuple(observations),
+        "invariant_results": tuple(invariant_results),
+        "overall_passed": overall_passed,
+        "artifacts": (
+            ArtifactRef(
+                artifact_id=artifact_id[:128].rstrip("-_.:"),
+                uri=artifact_uri,
+                media_type="application/json",
+                digest=sensor_digest,
+            ),
+        ),
+        "provenance": tuple(provenance_refs),
+    }
+    evidence_dict["reproducibility_digest"] = digest_data(evidence_dict)
+    evidence = EvidencePacket.model_validate(evidence_dict)
+
+    if not overall_passed:
+        status = PolicyStatus.QUARANTINE
+        reason_codes = tuple(quarantine_reasons_fn(tuple(channel_passes)))
+        explanation = quarantine_explanation
+        unmet = quarantine_unmet
+        transition = NextTransition.INVESTIGATE_AND_CLEAR_QUARANTINE
+    else:
+        status = PolicyStatus.ELIGIBLE
+        reason_codes = tuple(eligible_reasons)
+        explanation = eligible_explanation
+        unmet = ()
+        transition = NextTransition.RELEASE_REVIEW
+
+    decision_dict: Dict[str, object] = {
+        "schema_name": "policy_decision",
+        "schema_version": SCHEMA_VERSION,
+        "decision_id": decision_id[:128].rstrip("-_.:"),
+        "status": status,
+        "proposal_digest": proposal.semantic_digest(),
+        "evidence_digest": evidence.semantic_digest(),
+        "policy_name": policy_name,
+        "policy_version": "1.0.0",
+        "policy_digest": policy_id_digest,
+        "reason_codes": reason_codes,
+        "explanation": explanation,
+        "unmet_requirements": unmet,
+        "next_transition": transition,
+        "decided_at": now_utc,
+    }
+    decision_dict["decision_digest"] = digest_data(decision_dict)
+    policy_decision = PolicyDecision.model_validate(decision_dict)
+
+    clean_run_id = run_id[:128].rstrip("-_.:")
+    chain = build_k_omega_four_event_chain(
+        cycle_run_id=clean_run_id,
+        occurred_at=now_utc,
+        policy_enum=policy_decision.status,
+        precomputed_digests=(
+            manifest.semantic_digest(),
+            plan.semantic_digest(),
+            proposal.semantic_digest(),
+            evidence.semantic_digest(),
+            policy_decision.semantic_digest(),
+        ),
+        event_ids=(
+            "event:run-opened",
+            "event:proposal-recorded",
+            "event:evidence-recorded",
+            "event:policy-decision-recorded",
+        ),
+    )
+
+    return SolEdgeGovernanceArtifact(
+        manifest=manifest,
+        plan=plan,
+        proposal=proposal,
+        evidence=evidence,
+        policy_decision=policy_decision,
+        events=chain.events,
+        final_runtime_state=chain.replayed_state,
+    )
+
+
+FRONTIER_A_TO_Z_ATLAS: Tuple[Dict[str, str], ...] = (
+    {
+        "frontier": "A",
+        "title": "Multi-Agent Dialectical Conflict & H^1 Hodge Obstruction Arbitration",
+        "module": "sol_decide.agentic.live_llm_elicitation",
+        "math_invariant": "im(delta^0_F) perp ker(Delta^1_F); beta_1: 1 -> 0",
+        "adk_synergy_layer": "L1_HodgeLoopArbitrator (LoopAgent + ParallelAgent 0-cochain stalk callback)",
+    },
+    {
+        "frontier": "B",
+        "title": "SysML v2 Operational Shock Co-Simulation & 6-DOF SO(3) Gauge Holonomy",
+        "module": "sol_decide.interop.sysml_cosimulation",
+        "math_invariant": "Flat non-abelian SO(3) Wilson loop holonomy & geodesic clearance >= 0.05m",
+        "adk_synergy_layer": "L4_NonAbelianToolGuardrail (before_tool_callback physical/shock safety gate)",
+    },
+    {
+        "frontier": "C",
+        "title": "Persistent SQLite/D1 Cryptographic Governance Court Ledger",
+        "module": "sol_decide.delivery.governance_ledger",
+        "math_invariant": "Cross-run SHA-256 hash chain + 4+4 sol-edge event replay + thought.signature binding",
+        "adk_synergy_layer": "L4_CryptographicSessionLedger (ADK Plugin sealing Event & State provenance)",
+    },
+    {
+        "frontier": "D",
+        "title": "Cellular Chain Homology & Inter-Dimensional Wormhole Exciton Bridges",
+        "module": "sol_decide.interop.wormhole_homology",
+        "math_invariant": "d_k^(Y) o f_k = f_{k-1} o d_k^(X) across 3D -> 4D -> 2D -> U(N); Delta beta_k = 0",
+        "adk_synergy_layer": "L2_HomologicalAgentTransfer (lossless sub-agent transfer_to_agent & state compression)",
+    },
+    {
+        "frontier": "E",
+        "title": "Wormhole Aperture Governance & Multi-Substrate Homology Compilation",
+        "module": "sol_decide.interop.wormhole_homology",
+        "math_invariant": "Aperture conductance alpha in {0, 1} & 15-roundtrip MZI unitarity ||U^H U - I||_F < 1e-11",
+        "adk_synergy_layer": "L2_ApertureContextValve (quarantines lossy sub-agent handoffs when aperture tears homology)",
+    },
+    {
+        "frontier": "F",
+        "title": "WGSL & Memristor Cross-Substrate Homologous Lowering",
+        "module": "sol_decide.interop.wormhole_homology",
+        "math_invariant": "Carnot-dissipated WGSL & sub-50pJ memristor crossbar homology isomorphism",
+        "adk_synergy_layer": "L1_HardwareAcceleratedScoring (offloads multi-agent candidate scoring to parallel kernels)",
+    },
+    {
+        "frontier": "G",
+        "title": "Persistent Homology Filtrations, Barcodes & Ollivier-Ricci Flow Surgery",
+        "module": "sol_decide.interop.persistent_ricci_surgery",
+        "math_invariant": "Throat curvature kappa_e >= -0.15 & Barcode Bottleneck shift Delta_BN == 0.0",
+        "adk_synergy_layer": "L2_OllivierRicciTopologyHealer (detects hyperbolic agent bottlenecks & splices bypass caps)",
+    },
+    {
+        "frontier": "H",
+        "title": "Non-Hermitian Skin Effect (NHSE) & Exceptional Point PT-Symmetry Governance",
+        "module": "sol_decide.interop.non_hermitian_skin_pt",
+        "math_invariant": "GBZ imaginary gauge S=diag(e^{-gamma x}) => Im(lambda)=0, winding nu=0, K_max <= 1.35",
+        "adk_synergy_layer": "L2_NonHermitianSequentialDebiaser (cancels exponential downstream drift in SequentialAgent)",
+    },
+    {
+        "frontier": "I",
+        "title": "SOL Continuum Autonomous Agentic Research & Discovery Network",
+        "module": "sol_continuum.continuum_network",
+        "math_invariant": "Curriculum epistemic gain Delta EI > 0 & sol-change schema-1.0 archive parity",
+        "adk_synergy_layer": "L1_AutonomousDiscoveryGuild (multi-specialist curriculum evolution & Observatory archiving)",
+    },
+    {
+        "frontier": "J",
+        "title": "Lumina Coding Library, Parliament of Resonators & Ranger Corps",
+        "module": "sol_continuum.lumina_observatory_bridge",
+        "math_invariant": "7 Hard Sovereignty Rules (min register mass >= 14.0, |phase_nudge| <= 0.05 rad)",
+        "adk_synergy_layer": "L3_ConstitutionalRangerPlugin (advisory Ranger inspection + Rule-7 lesson compilation)",
+    },
+    {
+        "frontier": "K",
+        "title": "Automated Conjecture Synthesis, Proof Engine & Counterexample Refutation",
+        "module": "sol_continuum.continuum_network",
+        "math_invariant": "Formal theorem certificate PROVED_THEOREM & explicit false-conjecture refutation",
+        "adk_synergy_layer": "L1_FormalProofVerifierTool (gates agent claims on machine-checked proof/counterexample)",
+    },
+    {
+        "frontier": "L",
+        "title": "Cross-System WideWord & Multi-Manifold Synthesis Adapter",
+        "module": "sol_continuum.lumina_observatory_bridge",
+        "math_invariant": "Bit-sliced exhaustive WideWord ALU verification & shadow-only execution",
+        "adk_synergy_layer": "L1_BitSlicedExhaustiveVerifier (replaces sampling tests with exhaustive bit-sliced proofs)",
+    },
+    {
+        "frontier": "M",
+        "title": "SOL Change Observatory Repeat-Trial Statistical Governance",
+        "module": "sol_decide.interop.sol_change_producer",
+        "math_invariant": "K >= 3 seeded repeat-trial comparability=='compatible' & outcome=='improved'",
+        "adk_synergy_layer": "L4_RepeatTrialEvalHarness (deterministic ADK EvalSet & multi-seed statistical gate)",
+    },
+    {
+        "frontier": "N",
+        "title": "Autopoietic Organism Bimodal Dream Consolidation & Bilateral Entangler",
+        "module": "sol_continuum.autopoietic_organism",
+        "math_invariant": "Zero-drift Hippocampal sleep consolidation above SHA-256-locked 140-node Sacred Core",
+        "adk_synergy_layer": "L3_BicameralDreamMemoryService (ADK MemoryService writing zero-drift Hippocampal overlays)",
+    },
+    {
+        "frontier": "O",
+        "title": "64-Thread WebGPU WGSL Pareto Exhaustion & MSCK Inflection Prover",
+        "module": "sol_decide.hardware_accel.wgsl_decision_prover",
+        "math_invariant": "64-thread Pareto frontier exhaustion & beta_1 spectral-gap inflection surface",
+        "adk_synergy_layer": "L1_ParallelParetoProver (parallel trade-space exhaustion before LLM token commitment)",
+    },
+    {
+        "frontier": "P",
+        "title": "Multi-Robot Swarm Cohomology & 25kg Closed-Chain SE(3) Manipulation",
+        "module": "sol_decide.interop.swarm_cohomology_bridge",
+        "math_invariant": "Nullspace wrench in ker(Delta^0_grasp), decentralized SE(3) holonomy, <200us E-stop",
+        "adk_synergy_layer": "L4_DecentralizedSwarmSafetyGate (GPS-free peer consensus & hardware E-stop interlock)",
+    },
+    {
+        "frontier": "Q",
+        "title": "Unified Manifold Operating Kernel (UMOK) & Zero-Copy 64B CAN-FD Bridge",
+        "module": "sol_decide.interop.umok_edge_bridge",
+        "math_invariant": "Sub-1us C-buffer Verlet geodesic step, zero heap allocs, CRC-32 zero-copy IPC",
+        "adk_synergy_layer": "L4_ZeroCopyEdgeBridge (real-time deterministic edge actuation envelope)",
+    },
+    {
+        "frontier": "R",
+        "title": "Mitotic 2D Surface Foliation, Toroidal Surgery & Hawking Memory Sink",
+        "module": "sol_decide.interop.mitotic_foliation_bridge",
+        "math_invariant": "Balanced fission alpha=0.50 on S^1 x S^1 (g=1, chi=0) & mass conservation <= 1e-12",
+        "adk_synergy_layer": "L2_MitoticAgentFoliation (splits overloaded 1D agent threads into balanced 2D tori)",
+    },
+    {
+        "frontier": "S",
+        "title": "Coprime Quadrature STWM Waveguide & Sub-Alfvenic MHD-GRU Bus",
+        "module": "sol_decide.interop.stwm_wavefront_bridge",
+        "math_invariant": "Coprime carrier orthogonality, Mach_A < 1.0, & PML-ADI zero boundary reflection",
+        "adk_synergy_layer": "L2_FrequencyMultiplexedAgentBus (crosstalk-free parallel inter-agent message channels)",
+    },
+    {
+        "frontier": "T",
+        "title": "Governed Recursive Self-Improvement (RSI) & Compiler Pass Replay",
+        "module": "sol_decide.interop.rsi_compiler_governance_bridge",
+        "math_invariant": "Claim-to-test admission gate, deterministic pass replay, zero unverified self-edits",
+        "adk_synergy_layer": "L3_GovernedSkillEvolution (safely compiles recurring ADK traces into verified tools/skills)",
+    },
+    {
+        "frontier": "U",
+        "title": "Banked HCAM Associative Memory, Cross-Shard Consensus & Geodesic GC",
+        "module": "sol_decide.interop.hcam_shard_consensus_bridge",
+        "math_invariant": "Zero bank-conflict HCAM lookup, cross-shard quorum consensus, lossless GC",
+        "adk_synergy_layer": "L3_ShardedAssociativeMemory (high-dimensional phase-indexed retrieval for ADK MemoryService)",
+    },
+    {
+        "frontier": "V",
+        "title": "Waveguide Arithmetic Pipeline, Safe Predication, Scoreboard & 4-Core SIMD",
+        "module": "sol_decide.interop.waveguide_simd_pipeline_bridge",
+        "math_invariant": "32b/64b prefix-carry oracle match, MUST_ALIAS scoreboard barriers, 33/33 fault matrix",
+        "adk_synergy_layer": "L4_AliasBarrieredToolScheduler (prevents read/write state-key races across ParallelAgent)",
+    },
+    {
+        "frontier": "W",
+        "title": "Sovereign Burn-In Runtime, Long-Horizon Stability Ledger & Offline Kit",
+        "module": "sol_decide.interop.burnin_attestation_bridge",
+        "math_invariant": "6-cycle contiguous SHA-256 StabilityLedger + 7-step zero-network offline verification",
+        "adk_synergy_layer": "L4_OfflineAttestationBundle (self-verifying air-gapped audit archive for agent runs)",
+    },
+    {
+        "frontier": "X",
+        "title": "Entangled Multi-Manifold 2PC, Resonant Cadence & Wavefront Synthesis",
+        "module": "sol_decide.interop.entangled_cadence_wavefront_bridge",
+        "math_invariant": "Atomic 3-manifold 2PC commit/rollback barrier & bounded phase skew",
+        "adk_synergy_layer": "L2_AtomicTwoPhaseAgentCommit (all-or-nothing transactional state commit across sub-agents)",
+    },
+    {
+        "frontier": "Y",
+        "title": "Waveguide Channel Library, Crosstalk Layout Compaction & Local Staging",
+        "module": "sol_decide.interop.waveguide_channel_staging_bridge",
+        "math_invariant": "Crosstalk-bounded channel routing & air-gapped local staging isolation",
+        "adk_synergy_layer": "L3_IsolatedWorkspaceStaging (stages agent artifacts locally before human court promotion)",
+    },
+    {
+        "frontier": "Z",
+        "title": "Sovereign Court Promotion, 11-Gate Finalization Docket & System Lockdown",
+        "module": "sol_decide.interop.sovereign_court_lockdown_bridge",
+        "math_invariant": "I_5 pi_bot clamp: allow_production_execution == False & authorized_claimed == False",
+        "adk_synergy_layer": "L4_SovereignHumanReleaseLock (terminal pi_bot clamp ensuring human-only production release)",
+    },
+)
+
+
+def get_frontier_a_to_z_atlas() -> Dict[str, Any]:
+    """
+    Returns the complete 26-Frontier (`A–Z`) Canonical Unification Atlas and the
+    4 Google ADK Agentic Synergy Layers around `D_CSM` and `K_Omega`.
+    """
+    synergy_layers = {
+        "L1_PreTokenWaveAndHodgeArbitration": {
+            "adk_primitives": ["LoopAgent", "ParallelAgent", "LlmAgent", "after_agent_callback"],
+            "frontiers": ["A", "F", "I", "K", "L", "O"],
+            "emergent_capability": (
+                "Holds competing agent hypotheses in pre-token wave superposition, quenches refuted "
+                "branches via 30-step e^{i*pi}=-1 anti-phase waves (-19.65 dB), and intercepts circular "
+                "H^1 specialist contradictions (im(delta^0) perp ker(Delta^1)) with endogenous counter-questions."
+            ),
+        },
+        "L2_HomologicalTransferAndNonHermitianTopology": {
+            "adk_primitives": ["SequentialAgent", "AgentTool", "transfer_to_agent", "before_agent_callback"],
+            "frontiers": ["D", "E", "G", "H", "R", "S", "X"],
+            "emergent_capability": (
+                "Enforces lossless chain-map commutation (d^(Y) f = f d^(X), Delta beta_k = 0) across "
+                "sub-agent handoffs, heals Ollivier-Ricci communication bottlenecks, and cancels exponential "
+                "SequentialAgent cascade drift (Non-Hermitian Skin Effect) via GBZ imaginary gauge transforms."
+            ),
+        },
+        "L3_DiachronicZeroDriftMemoryAndPlasticity": {
+            "adk_primitives": ["SessionService", "MemoryService", "State (user:/app:/temp:)", "ArtifactService"],
+            "frontiers": ["J", "N", "T", "U", "Y"],
+            "emergent_capability": (
+                "Couples ADK Session & Memory services to the Hippocampal Sleep Overlay, Banked HCAM, and "
+                "Personal Phase-Plasticity Fibre above the SHA-256-locked 140-node Sacred Core (0.0 core drift), "
+                "compiling verified episodic traces into Rule-7 constitutional laws and governed skills."
+            ),
+        },
+        "L4_ZeroTrustSolEdgeSovereignBoundary": {
+            "adk_primitives": ["BasePlugin", "before_tool_callback", "after_tool_callback", "EvalSet"],
+            "frontiers": ["B", "C", "M", "P", "Q", "V", "W", "Z"],
+            "emergent_capability": (
+                "Wraps every consequential ADK tool/actuation call in K_Omega's 4+4 sol-edge hash-chained "
+                "gate, MUST_ALIAS state-race scoreboards, K >= 3 repeat-trial statistical governance, and "
+                "I_5 pi_bot fail-closed terminal clamping (allow_production_execution = False)."
+            ),
+        },
+    }
+    payload: Dict[str, Any] = {
+        "atlas_schema": "techman.sol.frontier-a-to-z-adk-synergy-atlas/v1.0",
+        "frontier_count": len(FRONTIER_A_TO_Z_ATLAS),
+        "all_26_frontiers_mapped": [item["frontier"] for item in FRONTIER_A_TO_Z_ATLAS]
+        == [chr(ord("A") + i) for i in range(26)],
+        "synergy_layer_count": len(synergy_layers),
+        "synergy_layers": synergy_layers,
+        "frontiers": list(FRONTIER_A_TO_Z_ATLAS),
+        "sacred_core_graph_sha256": SACRED_DEFAULT_GRAPH_SHA256,
+        "sacred_sol_engine_sha256": SACRED_SOL_ENGINE_SHA256,
+    }
+    payload["atlas_digest"] = "sha256:" + hashlib.sha256(
         json.dumps(payload, sort_keys=True).encode("utf-8")
     ).hexdigest()
     return payload

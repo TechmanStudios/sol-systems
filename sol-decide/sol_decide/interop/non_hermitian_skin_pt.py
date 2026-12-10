@@ -436,36 +436,10 @@ class SolEdgeNonHermitianPTGate:
         run_id = f"run:non-hermitian-pt:{ep_slug}{run_suffix}"[:128]
         device_id = "device:sol-non-hermitian-pt-arbiter"
 
-        readable_channels: List[ReadableChannel] = [
-            ReadableChannel(
-                channel_id="channel:pt-max-imag-eigenvalue",
-                unit=UnitCode.UNITLESS,
-                value_type="decimal",
-                permitted_range=NumericRange(minimum=Decimal("0.0"), maximum=Decimal("100.0")),
-                freshness_seconds=Decimal("10"),
-            ),
-            ReadableChannel(
-                channel_id="channel:petermann-excess-noise-factor",
-                unit=UnitCode.UNITLESS,
-                value_type="decimal",
-                permitted_range=NumericRange(minimum=Decimal("1.0"), maximum=Decimal("10000.0")),
-                freshness_seconds=Decimal("10"),
-            ),
-            ReadableChannel(
-                channel_id="channel:nhse-skin-localization-ipr",
-                unit=UnitCode.UNITLESS,
-                value_type="decimal",
-                permitted_range=NumericRange(minimum=Decimal("0.0"), maximum=Decimal("1.0")),
-                freshness_seconds=Decimal("10"),
-            ),
-            ReadableChannel(
-                channel_id="channel:point-gap-winding-magnitude",
-                unit=UnitCode.UNITLESS,
-                value_type="integer",
-                permitted_range=NumericRange(minimum=Decimal("0"), maximum=Decimal("20")),
-                freshness_seconds=Decimal("10"),
-            ),
-        ]
+        from .k_omega_kernel import (
+            KOmegaContractChannelBinding,
+            compile_k_omega_contract_artifact,
+        )
 
         imag_range = NumericRange(
             minimum=Decimal("0.0"),
@@ -480,151 +454,6 @@ class SolEdgeNonHermitianPTGate:
             maximum=_to_dec(self.max_allowed_skin_ipr, 6),
         )
         winding_range = NumericRange(minimum=Decimal("0"), maximum=Decimal("0"))
-
-        invariant_specs: List[InvariantSpec] = [
-            InvariantSpec(
-                invariant_id="inv:pt-symmetry-real-spectrum",
-                channel_id="channel:pt-max-imag-eigenvalue",
-                operator="between",
-                expected_range=imag_range,
-                unit=UnitCode.UNITLESS,
-                violation_transition="QUARANTINE",
-            ),
-            InvariantSpec(
-                invariant_id="inv:petermann-factor-bounded",
-                channel_id="channel:petermann-excess-noise-factor",
-                operator="between",
-                expected_range=petermann_range,
-                unit=UnitCode.UNITLESS,
-                violation_transition="QUARANTINE",
-            ),
-            InvariantSpec(
-                invariant_id="inv:nhse-skin-ipr-delocalized",
-                channel_id="channel:nhse-skin-localization-ipr",
-                operator="between",
-                expected_range=ipr_range,
-                unit=UnitCode.UNITLESS,
-                violation_transition="QUARANTINE",
-            ),
-            InvariantSpec(
-                invariant_id="inv:point-gap-winding-trivial",
-                channel_id="channel:point-gap-winding-magnitude",
-                operator="equals",
-                expected_range=winding_range,
-                unit=UnitCode.UNITLESS,
-                violation_transition="QUARANTINE",
-            ),
-        ]
-
-        param_specs: Tuple[CommandParameterSpec, ...] = (
-            CommandParameterSpec(
-                parameter_id="param:pt-gain-loss-g",
-                unit=UnitCode.UNITLESS,
-                permitted_range=NumericRange(minimum=Decimal("0.0"), maximum=Decimal("5.0")),
-                safe_value=Decimal("0.35"),
-            ),
-        )
-
-        manifest = CapabilityManifest(
-            manifest_id=f"manifest:nhpt:{ep_slug}{run_suffix}"[:128],
-            manifest_version="1.0.0",
-            device=DeviceIdentity(
-                device_id=device_id,
-                manufacturer="SOL Systems Photonic & Exciton Kernel",
-                model="SOL-NonHermitian-PT-Arbiter-v1",
-                serial_number="sol-nhpt-1.0.0",
-            ),
-            device_type="non_hermitian_pt_symmetry_arbiter",
-            firmware_or_simulator_version="1.0.0",
-            readable_channels=tuple(readable_channels),
-            writable_commands=(
-                WritableCommand(
-                    command_id="commit-pt-symmetric-waveguide-state",
-                    parameters=param_specs,
-                    max_duration_seconds=Decimal("10"),
-                    readback_channels=tuple(ch.channel_id for ch in readable_channels),
-                    human_approval_required=False,
-                ),
-                WritableCommand(
-                    command_id="attenuate-optical-pump-below-ep",
-                    parameters=(
-                        CommandParameterSpec(
-                            parameter_id="clamp-hold-s",
-                            unit=UnitCode.SECOND,
-                            permitted_range=NumericRange(minimum=Decimal("0"), maximum=Decimal("10")),
-                            safe_value=Decimal("0"),
-                        ),
-                    ),
-                    max_duration_seconds=Decimal("10"),
-                    readback_channels=("channel:pt-max-imag-eigenvalue",),
-                    human_approval_required=False,
-                ),
-            ),
-            safe_state=SafeState(
-                command_id="attenuate-optical-pump-below-ep",
-                description="Attenuate optical pump gain below Exceptional Point g_EP and apply imaginary gauge delocalization.",
-            ),
-            fail_safe_behavior="On PT-symmetry breaking or Non-Hermitian Skin boundary localization, quarantine cavity and clamp gain.",
-            human_approval_required=False,
-        )
-
-        plan_id = f"plan:nhpt:{ep_slug}{run_suffix}"[:128]
-        step_id = "step:verify-pt-symmetry-and-skin-delocalization"
-        plan = ExperimentPlan(
-            plan_id=plan_id,
-            plan_version="1.0.0",
-            objective=(
-                "Verify unbroken PT-symmetry (purely real spectrum below Exceptional Point g_EP), "
-                "bounded Petermann excess noise factor K_max, and delocalized Non-Hermitian Skin Effect (NHSE) "
-                "eigenstates via Generalized Brillouin Zone imaginary gauge transformation."
-            ),
-            capability_manifest_digest=manifest.semantic_digest(),
-            steps=(
-                PlanStep(
-                    step_id=step_id,
-                    sequence=1,
-                    command_id="commit-pt-symmetric-waveguide-state",
-                    parameters=(
-                        ParameterAssignment(
-                            parameter_id="param:pt-gain-loss-g",
-                            value=_to_dec(spectral_snapshot.pt_gain_loss_amplitude, 6),
-                            unit=UnitCode.UNITLESS,
-                        ),
-                    ),
-                    duration_seconds=Decimal("5"),
-                ),
-            ),
-            preconditions=(
-                Condition(
-                    code="BIORTHOGONAL_SPECTRAL_DECOMPOSITION_READY",
-                    description="Left and right biorthogonal eigenbases of L_NH(gamma, g) computed.",
-                ),
-            ),
-            expected_observations=(
-                ExpectedObservation(
-                    observation_id="exp:pt-max-imag-eigenvalue",
-                    channel_id="channel:pt-max-imag-eigenvalue",
-                    expected_range=imag_range,
-                    unit=UnitCode.UNITLESS,
-                ),
-            ),
-            invariants=tuple(invariant_specs),
-            timeout=TimeoutPolicy(timeout_seconds=Decimal("10"), transition="DEFER"),
-            compensation_and_safe_state=(
-                SafeStateAction(
-                    command_id="attenuate-optical-pump-below-ep",
-                    parameters=(
-                        ParameterAssignment(
-                            parameter_id="clamp-hold-s",
-                            value=Decimal("0"),
-                            unit=UnitCode.SECOND,
-                        ),
-                    ),
-                    rationale="Clamp optical pump below g_EP if Exceptional Point coalescence or skin pileup occurs.",
-                ),
-            ),
-            required_evidence=("non-hermitian-skin-engine", "petermann-ep-spectrometer"),
-        )
 
         winding_mag = abs(int(spectral_snapshot.point_gap_winding_number))
         sensor_digest = digest_data(
@@ -664,116 +493,6 @@ class SolEdgeNonHermitianPTGate:
                 )
             )
 
-        proposal_id = f"proposal:nhpt:{ep_slug}{run_suffix}"[:128]
-        proposal = ActionProposal(
-            proposal_id=proposal_id,
-            actor=ActorRef(actor_id="actor:sol-non-hermitian-pt-arbiter", actor_type=ActorType.AI),
-            experiment_plan_digest=plan.semantic_digest(),
-            capability_manifest_digest=manifest.semantic_digest(),
-            target=TargetRef(
-                device_id=manifest.device.device_id,
-                device_type=manifest.device_type,
-            ),
-            command_id="commit-pt-symmetric-waveguide-state",
-            validated_parameters=(
-                ValidatedParameter(
-                    parameter_id="param:pt-gain-loss-g",
-                    value=_to_dec(spectral_snapshot.pt_gain_loss_amplitude, 6),
-                    unit=UnitCode.UNITLESS,
-                    permitted_range=NumericRange(minimum=Decimal("0.0"), maximum=Decimal("5.0")),
-                ),
-            ),
-            frozen_sensor_digest=sensor_digest,
-            rationale=(
-                "Verify unbroken PT-symmetry below Exceptional Point g_EP and delocalized "
-                "Non-Hermitian Skin Effect eigenmodes before committing Exciton/Photonic cavity state."
-            ),
-            structured_justification=tuple(claims),
-            execution_window=ExecutionWindow(
-                not_before=now_utc,
-                not_after=now_utc + timedelta(minutes=15),
-            ),
-            required_readback_channels=tuple(ch.channel_id for ch in readable_channels),
-        )
-
-        obs_imag = _to_dec(max(0.0, spectral_snapshot.max_imag_eigenvalue), 8)
-        obs_petermann = _to_dec(max(1.0, spectral_snapshot.max_petermann_factor), 6)
-        obs_ipr = _to_dec(max(0.0, spectral_snapshot.obc_skin_localization_ipr), 6)
-        obs_winding = Decimal(str(winding_mag))
-
-        passed_imag = imag_range.contains(obs_imag)
-        passed_petermann = petermann_range.contains(obs_petermann)
-        passed_ipr = ipr_range.contains(obs_ipr)
-        passed_winding = winding_range.contains(obs_winding)
-        all_passed = passed_imag and passed_petermann and passed_ipr and passed_winding
-
-        observations: Tuple[Observation, ...] = (
-            Observation(
-                observation_id="obs:pt-max-imag-eigenvalue",
-                channel_id="channel:pt-max-imag-eigenvalue",
-                value=obs_imag,
-                unit=UnitCode.UNITLESS,
-                observed_at=now_utc,
-                source_digest=sensor_digest,
-            ),
-            Observation(
-                observation_id="obs:petermann-excess-noise-factor",
-                channel_id="channel:petermann-excess-noise-factor",
-                value=obs_petermann,
-                unit=UnitCode.UNITLESS,
-                observed_at=now_utc,
-                source_digest=sensor_digest,
-            ),
-            Observation(
-                observation_id="obs:nhse-skin-localization-ipr",
-                channel_id="channel:nhse-skin-localization-ipr",
-                value=obs_ipr,
-                unit=UnitCode.UNITLESS,
-                observed_at=now_utc,
-                source_digest=sensor_digest,
-            ),
-            Observation(
-                observation_id="obs:point-gap-winding-magnitude",
-                channel_id="channel:point-gap-winding-magnitude",
-                value=obs_winding,
-                unit=UnitCode.UNITLESS,
-                observed_at=now_utc,
-                source_digest=sensor_digest,
-            ),
-        )
-
-        invariant_results: Tuple[InvariantResult, ...] = (
-            InvariantResult(
-                invariant_id="inv:pt-symmetry-real-spectrum",
-                passed=passed_imag,
-                observed_value=obs_imag,
-                expected_range=imag_range,
-                unit=UnitCode.UNITLESS,
-            ),
-            InvariantResult(
-                invariant_id="inv:petermann-factor-bounded",
-                passed=passed_petermann,
-                observed_value=obs_petermann,
-                expected_range=petermann_range,
-                unit=UnitCode.UNITLESS,
-            ),
-            InvariantResult(
-                invariant_id="inv:nhse-skin-ipr-delocalized",
-                passed=passed_ipr,
-                observed_value=obs_ipr,
-                expected_range=ipr_range,
-                unit=UnitCode.UNITLESS,
-            ),
-            InvariantResult(
-                invariant_id="inv:point-gap-winding-trivial",
-                passed=passed_winding,
-                observed_value=obs_winding,
-                expected_range=winding_range,
-                unit=UnitCode.UNITLESS,
-            ),
-        )
-
-        policy_id_digest = digest_data({"policy": "sol-non-hermitian-pt-gate", "version": "1.0.0"})
         provenance_refs: List[ProvenanceRef] = [
             ProvenanceRef(
                 source_id="source:non-hermitian-skin-pt-engine",
@@ -792,148 +511,151 @@ class SolEdgeNonHermitianPTGate:
                 )
             )
 
-        evidence_dict: dict[str, object] = {
-            "schema_name": "evidence_packet",
-            "schema_version": SCHEMA_VERSION,
-            "evidence_id": f"evidence:nhpt:{ep_slug}{run_suffix}"[:128],
-            "proposal_digest": proposal.semantic_digest(),
-            "experiment_plan_digest": plan.semantic_digest(),
-            "capability_manifest_digest": manifest.semantic_digest(),
-            "input_digest": sensor_digest,
-            "policy_digest": policy_id_digest,
-            "simulation_or_dry_run_version": "1.0.0",
-            "predicted_output_digest": sensor_digest,
-            "observations": observations,
-            "invariant_results": invariant_results,
-            "overall_passed": all_passed,
-            "artifacts": (
-                ArtifactRef(
-                    artifact_id=f"artifact:nhpt:{ep_slug}{run_suffix}"[:128],
-                    uri=f"sol-decide://non-hermitian-pt/{episode_id}/spectral-report.json",
-                    media_type="application/json",
-                    digest=sensor_digest,
+        elig_reasons = [
+            "ALL_SHEAF_AND_GIANT_INVARIANTS_PASSED",
+            "PT_SYMMETRY_UNBROKEN_VERIFIED",
+            "NON_HERMITIAN_SKIN_DELOCALIZED",
+        ]
+        if prior_quarantined_state_digest:
+            elig_reasons.append("COHOMOLOGICAL_QUARANTINE_CLEARED")
+
+        gain_dec = _to_dec(spectral_snapshot.pt_gain_loss_amplitude, 6)
+        return compile_k_omega_contract_artifact(
+            now_utc=now_utc,
+            run_id=run_id,
+            manifest_id=f"manifest:nhpt:{ep_slug}{run_suffix}",
+            device_id=device_id,
+            manufacturer="SOL Systems Photonic & Exciton Kernel",
+            model_name="SOL-NonHermitian-PT-Arbiter-v1",
+            serial_number="sol-nhpt-1.0.0",
+            device_type="non_hermitian_pt_symmetry_arbiter",
+            primary_command_id="commit-pt-symmetric-waveguide-state",
+            primary_param_specs=(
+                CommandParameterSpec(
+                    parameter_id="param:pt-gain-loss-g",
+                    unit=UnitCode.UNITLESS,
+                    permitted_range=NumericRange(minimum=Decimal("0.0"), maximum=Decimal("5.0")),
+                    safe_value=Decimal("0.35"),
                 ),
             ),
-            "provenance": tuple(provenance_refs),
-        }
-        evidence_dict["reproducibility_digest"] = digest_data(evidence_dict)
-        evidence = EvidencePacket.model_validate(evidence_dict)
-
-        if not all_passed:
-            p_status = PolicyStatus.QUARANTINE
-            next_trans = NextTransition.INVESTIGATE_AND_CLEAR_QUARANTINE
-            reasons = [
+            primary_cmd_max_duration_s=Decimal("10"),
+            safe_command_id="attenuate-optical-pump-below-ep",
+            safe_param_id="clamp-hold-s",
+            safe_readback_channel_id="channel:pt-max-imag-eigenvalue",
+            safe_state_description="Attenuate optical pump gain below Exceptional Point g_EP and apply imaginary gauge delocalization.",
+            fail_safe_behavior="On PT-symmetry breaking or Non-Hermitian Skin boundary localization, quarantine cavity and clamp gain.",
+            plan_id=f"plan:nhpt:{ep_slug}{run_suffix}",
+            plan_objective=(
+                "Verify unbroken PT-symmetry (purely real spectrum below Exceptional Point g_EP), "
+                "bounded Petermann excess noise factor K_max, and delocalized Non-Hermitian Skin Effect (NHSE) "
+                "eigenstates via Generalized Brillouin Zone imaginary gauge transformation."
+            ),
+            plan_step_id="step:verify-pt-symmetry-and-skin-delocalization",
+            plan_param_assignments=(
+                ParameterAssignment(
+                    parameter_id="param:pt-gain-loss-g",
+                    value=gain_dec,
+                    unit=UnitCode.UNITLESS,
+                ),
+            ),
+            plan_step_duration_s=Decimal("5"),
+            precondition_code="BIORTHOGONAL_SPECTRAL_DECOMPOSITION_READY",
+            precondition_description="Left and right biorthogonal eigenbases of L_NH(gamma, g) computed.",
+            plan_timeout_s=Decimal("10"),
+            safe_action_rationale="Clamp optical pump below g_EP if Exceptional Point coalescence or skin pileup occurs.",
+            required_evidence=("non-hermitian-skin-engine", "petermann-ep-spectrometer"),
+            proposal_id=f"proposal:nhpt:{ep_slug}{run_suffix}",
+            actor_id="actor:sol-non-hermitian-pt-arbiter",
+            validated_parameters=(
+                ValidatedParameter(
+                    parameter_id="param:pt-gain-loss-g",
+                    value=gain_dec,
+                    unit=UnitCode.UNITLESS,
+                    permitted_range=NumericRange(minimum=Decimal("0.0"), maximum=Decimal("5.0")),
+                ),
+            ),
+            sensor_digest=sensor_digest,
+            proposal_rationale=(
+                "Verify unbroken PT-symmetry below Exceptional Point g_EP and delocalized "
+                "Non-Hermitian Skin Effect eigenmodes before committing Exciton/Photonic cavity state."
+            ),
+            justification_claims=claims,
+            channel_bindings=(
+                KOmegaContractChannelBinding(
+                    channel_id="channel:pt-max-imag-eigenvalue",
+                    value_type="decimal",
+                    permitted_min=Decimal("0.0"),
+                    permitted_max=Decimal("100.0"),
+                    freshness_seconds=Decimal("10"),
+                    invariant_id="inv:pt-symmetry-real-spectrum",
+                    operator="between",
+                    expected_range=imag_range,
+                    observation_id="obs:pt-max-imag-eigenvalue",
+                    observed_value=_to_dec(max(0.0, spectral_snapshot.max_imag_eigenvalue), 8),
+                    expected_observation_id="exp:pt-max-imag-eigenvalue",
+                ),
+                KOmegaContractChannelBinding(
+                    channel_id="channel:petermann-excess-noise-factor",
+                    value_type="decimal",
+                    permitted_min=Decimal("1.0"),
+                    permitted_max=Decimal("10000.0"),
+                    freshness_seconds=Decimal("10"),
+                    invariant_id="inv:petermann-factor-bounded",
+                    operator="between",
+                    expected_range=petermann_range,
+                    observation_id="obs:petermann-excess-noise-factor",
+                    observed_value=_to_dec(max(1.0, spectral_snapshot.max_petermann_factor), 6),
+                ),
+                KOmegaContractChannelBinding(
+                    channel_id="channel:nhse-skin-localization-ipr",
+                    value_type="decimal",
+                    permitted_min=Decimal("0.0"),
+                    permitted_max=Decimal("1.0"),
+                    freshness_seconds=Decimal("10"),
+                    invariant_id="inv:nhse-skin-ipr-delocalized",
+                    operator="between",
+                    expected_range=ipr_range,
+                    observation_id="obs:nhse-skin-localization-ipr",
+                    observed_value=_to_dec(max(0.0, spectral_snapshot.obc_skin_localization_ipr), 6),
+                ),
+                KOmegaContractChannelBinding(
+                    channel_id="channel:point-gap-winding-magnitude",
+                    value_type="integer",
+                    permitted_min=Decimal("0"),
+                    permitted_max=Decimal("20"),
+                    freshness_seconds=Decimal("10"),
+                    invariant_id="inv:point-gap-winding-trivial",
+                    operator="equals",
+                    expected_range=winding_range,
+                    observation_id="obs:point-gap-winding-magnitude",
+                    observed_value=Decimal(str(winding_mag)),
+                ),
+            ),
+            evidence_id=f"evidence:nhpt:{ep_slug}{run_suffix}",
+            artifact_id=f"artifact:nhpt:{ep_slug}{run_suffix}",
+            artifact_uri=f"sol-decide://non-hermitian-pt/{episode_id}/spectral-report.json",
+            provenance_refs=provenance_refs,
+            policy_digest_key="sol-non-hermitian-pt-gate",
+            policy_name="policy:sol-non-hermitian-pt-pre-execution",
+            decision_id=f"decision:nhpt:{ep_slug}{run_suffix}",
+            quarantine_reasons_fn=lambda _p: (
                 "PT_SYMMETRY_BROKEN_EXCEPTIONAL_POINT",
                 "NON_HERMITIAN_SKIN_BOUNDARY_LOCALIZATION",
-            ]
-            explanation = (
+            ),
+            quarantine_explanation=(
                 f"Cavity {episode_id} quarantined: max|Im(lambda)|={spectral_snapshot.max_imag_eigenvalue:.4f}, "
                 f"Petermann K_max={spectral_snapshot.max_petermann_factor:.2f}, "
                 f"OBC Skin IPR={spectral_snapshot.obc_skin_localization_ipr:.4f}, "
                 f"point-gap winding nu={spectral_snapshot.point_gap_winding_number}."
-            )
-            unmet: Tuple[str, ...] = ("UNBROKEN_PT_SYMMETRY_AND_SKIN_DELOCALIZATION",)
-        else:
-            p_status = PolicyStatus.ELIGIBLE
-            next_trans = NextTransition.RELEASE_REVIEW
-            reasons = [
-                "ALL_SHEAF_AND_GIANT_INVARIANTS_PASSED",
-                "PT_SYMMETRY_UNBROKEN_VERIFIED",
-                "NON_HERMITIAN_SKIN_DELOCALIZED",
-            ]
-            if prior_quarantined_state_digest:
-                reasons.append("COHOMOLOGICAL_QUARANTINE_CLEARED")
-            explanation = (
+            ),
+            quarantine_unmet=("UNBROKEN_PT_SYMMETRY_AND_SKIN_DELOCALIZATION",),
+            eligible_reasons=tuple(elig_reasons),
+            eligible_explanation=(
                 f"Cavity {episode_id} verified in unbroken PT-symmetric & delocalized phase: "
                 f"max|Im(lambda)|={spectral_snapshot.max_imag_eigenvalue:.2e}, "
                 f"Petermann K_max={spectral_snapshot.max_petermann_factor:.4f}, "
                 f"OBC IPR={spectral_snapshot.obc_skin_localization_ipr:.4f}, winding nu=0."
-            )
-            unmet = ()
-
-        decision_dict: dict[str, object] = {
-            "schema_name": "policy_decision",
-            "schema_version": SCHEMA_VERSION,
-            "decision_id": f"decision:nhpt:{ep_slug}{run_suffix}"[:128],
-            "status": p_status,
-            "proposal_digest": proposal.semantic_digest(),
-            "evidence_digest": evidence.semantic_digest(),
-            "policy_name": "policy:sol-non-hermitian-pt-pre-execution",
-            "policy_version": "1.0.0",
-            "policy_digest": policy_id_digest,
-            "reason_codes": tuple(reasons),
-            "explanation": explanation,
-            "unmet_requirements": unmet,
-            "next_transition": next_trans,
-            "decided_at": now_utc,
-        }
-        decision_dict["decision_digest"] = digest_data(decision_dict)
-        policy_decision = PolicyDecision.model_validate(decision_dict)
-
-        ev1 = create_runtime_event(
-            event_id="event:run-opened",
-            run_id=run_id,
-            sequence_number=1,
-            event_type=EventType.RUN_OPENED,
-            occurred_at=now_utc,
-            payload=RunOpenedPayload(
-                experiment_plan_digest=plan.semantic_digest(),
-                capability_manifest_digest=manifest.semantic_digest(),
             ),
-            previous_event_digest=None,
-        )
-        ev2 = create_runtime_event(
-            event_id="event:proposal-recorded",
-            run_id=run_id,
-            sequence_number=2,
-            event_type=EventType.PROPOSAL_RECORDED,
-            occurred_at=now_utc,
-            payload=ProposalRecordedPayload(
-                proposal_digest=proposal.semantic_digest(),
-                experiment_plan_digest=plan.semantic_digest(),
-                capability_manifest_digest=manifest.semantic_digest(),
-            ),
-            previous_event_digest=ev1.event_digest,
-        )
-        ev3 = create_runtime_event(
-            event_id="event:evidence-recorded",
-            run_id=run_id,
-            sequence_number=3,
-            event_type=EventType.EVIDENCE_RECORDED,
-            occurred_at=now_utc,
-            payload=EvidenceRecordedPayload(
-                evidence_digest=evidence.semantic_digest(),
-                proposal_digest=proposal.semantic_digest(),
-                experiment_plan_digest=plan.semantic_digest(),
-                capability_manifest_digest=manifest.semantic_digest(),
-            ),
-            previous_event_digest=ev2.event_digest,
-        )
-        ev4 = create_runtime_event(
-            event_id="event:policy-decision-recorded",
-            run_id=run_id,
-            sequence_number=4,
-            event_type=EventType.POLICY_DECISION_RECORDED,
-            occurred_at=now_utc,
-            payload=PolicyDecisionRecordedPayload(
-                policy_decision_digest=policy_decision.semantic_digest(),
-                policy_status=policy_decision.status,
-                proposal_digest=proposal.semantic_digest(),
-                evidence_digest=evidence.semantic_digest(),
-            ),
-            previous_event_digest=ev3.event_digest,
-        )
-        events = (ev1, ev2, ev3, ev4)
-        final_state = replay_events(events)
-
-        return SolEdgeGovernanceArtifact(
-            manifest=manifest,
-            plan=plan,
-            proposal=proposal,
-            evidence=evidence,
-            policy_decision=policy_decision,
-            events=events,
-            final_runtime_state=final_state,
         )
 
 

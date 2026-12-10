@@ -208,3 +208,144 @@ def test_consolidated_interop_bridges_and_court_ledger_parity(tmp_path: Path) ->
     assert core_check["verified"] is True
     assert core_check["sha256"] == SACRED_DEFAULT_GRAPH_SHA256
     assert core_check["sol_engine_sha256"] == SACRED_SOL_ENGINE_SHA256
+
+
+def test_frontier_a_to_z_atlas_and_phase3_full_contract_parity(tmp_path: Path) -> None:
+    """
+    Verify Phase-3 `frontier_atlas` gateway mode across all 26 Frontiers (`A–Z`),
+    4 Google ADK Synergy Layers, full-contract `compile_k_omega_contract_artifact`
+    gates (`B, D, G, H`), seeded cycle builders (`I, O`), and unified `GovernanceCourtLedger`.
+    """
+    from types import SimpleNamespace
+
+    from sol_continuum.continuum_network import ChangeObservatoryBridge, SolContinuumDiscoveryOrchestrator
+    from sol_decide.hardware_accel.wgsl_decision_prover import WGSLDecisionProverOrchestrator
+    from sol_decide.interop.non_hermitian_skin_pt import (
+        NonHermitianPTSkinOrchestrator,
+        NonHermitianPTSurgerySpec,
+    )
+    from sol_decide.interop.persistent_ricci_surgery import (
+        OllivierRicciSurgeryOrchestrator,
+        RicciFlowSurgerySpec,
+    )
+    from sol_decide.interop.sysml_cosimulation import SysMLCoSimulationBridge
+    from sol_decide.interop.wormhole_homology import (
+        InterDimensionalWormholeBridge,
+        WormholeHomologyCalibrationSpec,
+    )
+    from subsystems.sol_decide_interop.governance_ledger import GovernanceCourtLedger
+
+    def _mock_client(int_id: str, thought_txt: str, sig: str, json_txt: str) -> object:
+        class _Interactions:
+            def create(self, **_kwargs: object) -> object:
+                return SimpleNamespace(
+                    id=int_id,
+                    outputs=[
+                        SimpleNamespace(
+                            type="thought",
+                            summary=[SimpleNamespace(text=thought_txt)],
+                            signature=sig,
+                        ),
+                        SimpleNamespace(type="text", text=json_txt),
+                    ],
+                    usage=SimpleNamespace(
+                        total_input_tokens=880,
+                        total_thought_tokens=310,
+                        total_output_tokens=195,
+                        total_tokens=1385,
+                    ),
+                )
+
+        return SimpleNamespace(interactions=_Interactions())
+
+    sandbox = SubstrateToolSandbox(repo_root=_REPO_ROOT)
+    atlas = sandbox.execute_tool("sol_csm_domain_step", {"mode": "frontier_atlas"})
+    assert atlas["frontier_count"] == 26
+    assert atlas["all_26_frontiers_mapped"] is True
+    assert atlas["synergy_layer_count"] == 4
+    assert str(atlas["atlas_digest"]).startswith("sha256:")
+    assert [f["frontier"] for f in atlas["frontiers"]] == [chr(ord("A") + i) for i in range(26)]
+
+    ep_b0, ep_b1 = SysMLCoSimulationBridge().run_governed_robotic_manifold_episode(
+        sysml_decision_state_digest="sha256:" + "b" * 64,
+        sysml_is_eligible=True,
+        inject_wilson_holonomy_defect_rad=0.25,
+    )
+    assert ep_b0.governance_artifact.policy_decision.status.value == "QUARANTINE"
+    assert ep_b1 is not None
+    assert ep_b1.governance_artifact.policy_decision.status.value == "ELIGIBLE"
+
+    mock_cal = WormholeHomologyCalibrationSpec(
+        wormhole_bridge_id="wormhole_3d_4d_2d_photonic",
+        calibrated_throat_conductance=1.0,
+        calibrated_channel_gains=[1.0, 1.0, 1.0],
+        phase_holonomy_trim_rad=0.0,
+        homological_calibration_rationale="Zeroed off-diagonal wormhole throat shear.",
+    )
+    ep_d = InterDimensionalWormholeBridge(
+        model="gemini-4-carbon",
+        client=_mock_client("int-wh-test", "Calibrating chain map.", "sig-wh", mock_cal.model_dump_json()),
+    ).run_interdimensional_wormhole_episode(tmp_storage_dir=tmp_path / "D")
+    assert ep_d.cycle0_quarantine_governance.policy_decision.status.value == "QUARANTINE"
+    assert ep_d.cycle1_cleared_governance.policy_decision.status.value == "ELIGIBLE"
+
+    mock_surg = RicciFlowSurgerySpec(
+        surgically_spliced_edge_id="e_ps",
+        restored_throat_conductance=1.0,
+        ricci_scalar_target=0.0,
+        plaquette_gauge_damping=0.85,
+        ricci_surgery_rationale="Excised hyperbolic Ollivier-Ricci neck-pinch horn.",
+    )
+    ep_g = OllivierRicciSurgeryOrchestrator(
+        model="gemini-4-carbon",
+        client=_mock_client("int-ricci-test", "Synthesizing harmonic cap.", "sig-ricci", mock_surg.model_dump_json()),
+    ).run_persistent_ricci_surgery_episode(inject_cycle0_throat_conductance=0.04)
+    assert ep_g.cycle0_quarantine_governance.policy_decision.status.value == "QUARANTINE"
+    assert ep_g.cycle1_cleared_governance.policy_decision.status.value == "ELIGIBLE"
+
+    mock_pt = NonHermitianPTSurgerySpec(
+        target_cavity_id="cavity_nhse_pt_core",
+        calibrated_skin_gauge_gamma=0.0,
+        clamped_pt_gain_loss_g=0.35,
+        wormhole_pbc_flux_phase_rad=0.0,
+        non_hermitian_pt_rationale="Applied GBZ imaginary gauge transform.",
+    )
+    ep_h = NonHermitianPTSkinOrchestrator(
+        model="gemini-4-carbon",
+        client=_mock_client("int-nhpt-test", "Synthesizing GBZ gauge.", "sig-nhpt", mock_pt.model_dump_json()),
+    ).run_non_hermitian_pt_episode()
+    assert ep_h.cycle0_quarantine_governance.policy_decision.status.value == "QUARANTINE"
+    assert ep_h.cycle1_cleared_governance.policy_decision.status.value == "ELIGIBLE"
+
+    obs_bridge_i = ChangeObservatoryBridge(
+        experiments_root=tmp_path / "I",
+        observatory_db_path=tmp_path / "obs_i.sqlite",
+    )
+    ep_i = SolContinuumDiscoveryOrchestrator(observatory_bridge=obs_bridge_i).run_continuum_discovery_episode(
+        register_in_observatory_db=False,
+    )
+    ep_o = WGSLDecisionProverOrchestrator(
+        experiments_root=tmp_path / "O",
+        observatory_db_path=tmp_path / "obs_o.sqlite",
+    ).run_wgsl_decision_prover_episode(
+        num_permutations=256,
+        repeat_trial_count=3,
+        register_in_observatory_db=False,
+    )
+
+    ledger = GovernanceCourtLedger(db_path=tmp_path / "phase3_court_ledger.sqlite")
+    try:
+        assert ledger.record_robotic_actuation_episode(ep_b0, ep_b1)["run_mode"] == "robotic_manifold_gate"
+        assert ledger.record_wormhole_homology_episode(ep_d)["run_mode"] == "wormhole_homology_bridge"
+        assert ledger.record_ricci_surgery_episode(ep_g)["run_mode"] == "persistent_ricci_surgery"
+        assert ledger.record_non_hermitian_pt_episode(ep_h)["run_mode"] == "non_hermitian_skin_pt"
+        assert ledger.record_sol_continuum_episode(ep_i)["frontier_k_verified"] is True
+        assert ledger.record_wgsl_decision_prover_episode(ep_o)["frontier_o_verified"] is True
+
+        integrity = ledger.verify_ledger_integrity()
+        assert integrity.is_valid is True
+        assert integrity.total_runs_verified == 6
+        assert integrity.total_events_verified == 48
+    finally:
+        ledger.close()
+

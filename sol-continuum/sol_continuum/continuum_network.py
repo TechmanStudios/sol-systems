@@ -193,13 +193,9 @@ class ContinuumReasoningTelemetry:
 
 def _sanitize_for_sol_edge_digest(value: Any) -> Any:
     """Converts binary floats to canonical decimal strings for `sol_edge.canonical.digest_data`."""
-    if isinstance(value, float):
-        return f"{value:.6f}"
-    if isinstance(value, dict):
-        return {str(k): _sanitize_for_sol_edge_digest(v) for k, v in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [_sanitize_for_sol_edge_digest(v) for v in value]
-    return value
+    from sol_decide.interop.k_omega_kernel import sanitize_for_sol_edge_digest
+
+    return sanitize_for_sol_edge_digest(value)
 
 
 def build_sol_edge_cycle_events(
@@ -212,109 +208,22 @@ def build_sol_edge_cycle_events(
     occurred_at: Optional[datetime] = None,
 ) -> tuple[tuple[RuntimeEvent, ...], str]:
     """
-    Constructs a 4-event hash-chained `sol-edge` `RuntimeEvent` stream
-    (`RUN_OPENED` -> `PROPOSAL_RECORDED` -> `EVIDENCE_RECORDED` -> `POLICY_DECISION_RECORDED`)
-    and replays it through `sol_edge.runtime.replay.replay_events` to derive the canonical
-    `RuntimeState.state_digest`.
+    Constructs a 4-event hash-chained `sol-edge` `RuntimeEvent` stream via `K_Omega`
+    (`RUN_OPENED` -> `PROPOSAL_RECORDED` -> `EVIDENCE_RECORDED` -> `POLICY_DECISION_RECORDED`).
     """
-    ts = occurred_at or datetime(2026, 10, 15, 17, 40, min(max(int(cycle_index), 0), 59), tzinfo=timezone.utc)
-    safe_seed = _sanitize_for_sol_edge_digest(payload_seed)
-    manifest_digest = digest_data(
-        {"schema": "capability_manifest", "run_id": run_id, "designation": designation}
-    )
-    plan_digest = digest_data(
-        {
-            "schema": "experiment_plan",
-            "run_id": run_id,
-            "cycle_index": cycle_index,
-            "designation": designation,
-        }
-    )
-    proposal_digest = digest_data(
-        {
-            "schema": "proposal",
-            "run_id": run_id,
-            "cycle_index": cycle_index,
-            "designation": designation,
-            "payload": safe_seed,
-        }
-    )
-    evidence_digest = digest_data(
-        {
-            "schema": "evidence",
-            "run_id": run_id,
-            "cycle_index": cycle_index,
-            "designation": designation,
-            "payload": safe_seed,
-        }
-    )
-    decision_digest = digest_data(
-        {
-            "schema": "policy_decision",
-            "run_id": run_id,
-            "cycle_index": cycle_index,
-            "designation": designation,
-            "status": policy_status.value,
-            "payload": safe_seed,
-        }
-    )
+    from sol_decide.interop.k_omega_kernel import build_k_omega_seeded_cycle_events
 
-    ev1 = create_runtime_event(
-        event_id=f"event:c{cycle_index}:run-opened",
+    default_ts = datetime(2026, 10, 15, 17, 40, min(max(int(cycle_index), 0), 59), tzinfo=timezone.utc)
+    return build_k_omega_seeded_cycle_events(
         run_id=run_id,
-        sequence_number=1,
-        event_type=EventType.RUN_OPENED,
-        occurred_at=ts,
-        payload=RunOpenedPayload(
-            experiment_plan_digest=plan_digest,
-            capability_manifest_digest=manifest_digest,
-        ),
-        previous_event_digest=None,
+        cycle_index=cycle_index,
+        designation=designation,
+        policy_status=policy_status,
+        payload_seed=payload_seed,
+        default_timestamp=default_ts,
+        event_tag="c",
+        occurred_at=occurred_at,
     )
-    ev2 = create_runtime_event(
-        event_id=f"event:c{cycle_index}:proposal-recorded",
-        run_id=run_id,
-        sequence_number=2,
-        event_type=EventType.PROPOSAL_RECORDED,
-        occurred_at=ts,
-        payload=ProposalRecordedPayload(
-            proposal_digest=proposal_digest,
-            experiment_plan_digest=plan_digest,
-            capability_manifest_digest=manifest_digest,
-        ),
-        previous_event_digest=ev1.event_digest,
-    )
-    ev3 = create_runtime_event(
-        event_id=f"event:c{cycle_index}:evidence-recorded",
-        run_id=run_id,
-        sequence_number=3,
-        event_type=EventType.EVIDENCE_RECORDED,
-        occurred_at=ts,
-        payload=EvidenceRecordedPayload(
-            evidence_digest=evidence_digest,
-            proposal_digest=proposal_digest,
-            experiment_plan_digest=plan_digest,
-            capability_manifest_digest=manifest_digest,
-        ),
-        previous_event_digest=ev2.event_digest,
-    )
-    ev4 = create_runtime_event(
-        event_id=f"event:c{cycle_index}:policy-decision-recorded",
-        run_id=run_id,
-        sequence_number=4,
-        event_type=EventType.POLICY_DECISION_RECORDED,
-        occurred_at=ts,
-        payload=PolicyDecisionRecordedPayload(
-            policy_decision_digest=decision_digest,
-            policy_status=policy_status,
-            proposal_digest=proposal_digest,
-            evidence_digest=evidence_digest,
-        ),
-        previous_event_digest=ev3.event_digest,
-    )
-    events = (ev1, ev2, ev3, ev4)
-    final_state = replay_events(events)
-    return events, str(final_state.state_digest)
 
 
 @dataclass(frozen=True)
